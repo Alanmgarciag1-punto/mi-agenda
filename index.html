@@ -205,9 +205,36 @@ textarea.pval-desc:focus{border-color:#7C6FCD;}
 .btn-save{background:#f0ede8;color:#111;border-color:#f0ede8;}
 .btn-clear{background:#141414;color:#444;}
 @media(max-width:600px){.panel{width:100%;}.year-grid{grid-template-columns:repeat(2,1fr);}}
+
+/* INICIO DE SESIÓN: nada de la agenda se ve hasta confirmar la sesión */
+body:not(.sesion-ok) > :not(#login):not(script){display:none !important;}
+#login{position:fixed;inset:0;z-index:500;background:#111;display:flex;align-items:center;justify-content:center;padding:16px;}
+body.sesion-ok #login{display:none;}
+.login-box{width:100%;max-width:340px;background:#161616;border:0.5px solid #2a2a2a;border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:12px;}
+.login-box h2{font-size:18px;font-weight:600;letter-spacing:-.01em;}
+.login-box p{font-size:12px;color:#8a8a8a;margin-bottom:4px;}
+.login-box label{font-size:11px;color:#9a9a9a;display:flex;flex-direction:column;gap:5px;}
+.login-box input{background:#0d0d0d;border:1px solid #2e2e2e;border-radius:8px;padding:10px 12px;color:#f0ede8;font-size:16px;font-family:'Inter',system-ui,sans-serif;}
+.login-box input:focus{outline:none;border-color:#6a6a6a;}
+.login-box button{margin-top:6px;background:#f0ede8;color:#111;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
+.login-box button:disabled{opacity:.6;cursor:default;}
+#login-error{font-size:12px;color:#FF8FB3;min-height:16px;}
+#login-cargando{font-size:13px;color:#8a8a8a;}
 </style>
 </head>
 <body>
+
+<div id="login">
+  <div id="login-cargando">Cargando…</div>
+  <form class="login-box" id="login-form" style="display:none" onsubmit="iniciarSesion(event)">
+    <h2>Mi Agenda</h2>
+    <p>Inicia sesión para continuar.</p>
+    <label>Correo<input type="email" id="login-email" autocomplete="username" required/></label>
+    <label>Contraseña<input type="password" id="login-pass" autocomplete="current-password" required/></label>
+    <div id="login-error"></div>
+    <button type="submit" id="login-btn">Entrar</button>
+  </form>
+</div>
 
 <div id="sync-status"></div>
 <div id="undo-toast">
@@ -242,6 +269,7 @@ textarea.pval-desc:focus{border-color:#7C6FCD;}
     <button onclick="exportar()" class="png-btn" title="Exportar como imagen">⬇ PNG</button>
     <button onclick="descargarRespaldo()" class="png-btn" title="Descargar un respaldo completo de tus datos">⬇ Respaldo</button>
     <button onclick="diagnosticar()" class="png-btn" title="Probar la conexión y el guardado de hábitos">🩺 Diagnóstico</button>
+    <button onclick="cerrarSesion()" class="png-btn" title="Cerrar sesión en este dispositivo">Salir</button>
   </div>
 </div>
 
@@ -1896,12 +1924,72 @@ window.addEventListener('resize', ()=>{
   if(view==='mes' || view==='hoy') render();
 });
 
-// Arranque: primero se muestra al instante lo último guardado en este dispositivo,
-// y mientras tanto se pide lo más reciente a Supabase para actualizar la pantalla.
-cargarCacheLocal();
-marcarBotonVista();
-render();
-cargarDatos();
+// ── INICIO DE SESIÓN ──────────────────────────────────────
+// La agenda solo se muestra con una sesión válida de Supabase (correo y contraseña).
+// La sesión queda guardada en el dispositivo, así que normalmente solo se inicia una vez.
+let agendaIniciada=false;
+function mostrarLogin(){
+  document.body.classList.remove('sesion-ok');
+  document.getElementById('login-cargando').style.display='none';
+  document.getElementById('login-form').style.display='';
+  setTimeout(()=>{ const e=document.getElementById('login-email'); if(e && !e.value) e.focus(); },50);
+}
+function arrancarAgenda(){
+  document.body.classList.add('sesion-ok');
+  if(agendaIniciada) return;
+  agendaIniciada=true;
+  // Primero se muestra al instante lo último guardado en este dispositivo,
+  // y mientras tanto se pide lo más reciente a Supabase para actualizar la pantalla.
+  cargarCacheLocal();
+  marcarBotonVista();
+  render();
+  cargarDatos();
+}
+async function iniciarSesion(ev){
+  ev.preventDefault();
+  const btn=document.getElementById('login-btn'), err=document.getElementById('login-error');
+  err.textContent=''; btn.disabled=true; btn.textContent='Entrando…';
+  try{
+    const {error}=await sb.auth.signInWithPassword({
+      email:document.getElementById('login-email').value.trim(),
+      password:document.getElementById('login-pass').value
+    });
+    if(error) throw error;
+    document.getElementById('login-pass').value='';
+    arrancarAgenda();
+  }catch(e){
+    console.error('Error al iniciar sesión:', e);
+    const msg=(e && e.message)||'';
+    err.textContent = /invalid login|invalid credentials/i.test(msg) ? 'Correo o contraseña incorrectos.'
+      : /email not confirmed/i.test(msg) ? 'El correo aún no está confirmado.'
+      : 'No se pudo iniciar sesión. Revisa tu conexión e intenta de nuevo.';
+  }finally{
+    btn.disabled=false; btn.textContent='Entrar';
+  }
+}
+// Al cerrar sesión se borra la copia local de la agenda de este dispositivo
+// (las preferencias de vista se quedan). Los datos siguen seguros en Supabase.
+function borrarCacheLocal(){
+  ['agenda_data','agenda_habitos','agenda_pendientes','agenda_locs','agenda_habitos_pend']
+    .forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+}
+async function cerrarSesion(){
+  if(habitosPorSincronizar.length &&
+     !confirm('Hay '+habitosPorSincronizar.length+' hábito(s) que aún no se guardan en la nube y se perderían. ¿Cerrar sesión de todos modos?')) return;
+  if(!confirm('¿Cerrar sesión en este dispositivo?')) return;
+  try{ await sb.auth.signOut(); }catch(e){ console.error('Error al cerrar sesión:', e); }
+  borrarCacheLocal();
+  location.reload();
+}
+sb.auth.onAuthStateChange((evento)=>{
+  if(evento==='SIGNED_OUT'){ borrarCacheLocal(); location.reload(); }
+});
+(async function(){
+  let sesion=null;
+  try{ const r=await sb.auth.getSession(); sesion=r.data && r.data.session; }
+  catch(e){ console.error('Error revisando la sesión:', e); }
+  if(sesion) arrancarAgenda(); else mostrarLogin();
+})();
 </script>
 </body>
 </html>
