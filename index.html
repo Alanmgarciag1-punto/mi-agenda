@@ -71,6 +71,32 @@ body{font-family:'Inter',system-ui,sans-serif;background:#111;color:#f0ede8;disp
 
 /* VISTA SEMANAL */
 .week-wrap{height:100%;overflow:auto;}
+/* LÍNEA DE TIEMPO (Semana, Día y Hoy): actividades dibujadas en su hora exacta */
+.tl-scroll{height:100%;overflow:auto;position:relative;background:#111;-webkit-overflow-scrolling:touch;}
+.tl-head{display:grid;position:sticky;top:0;z-index:10;background:#141414;border-bottom:0.5px solid #262626;min-width:min-content;}
+.tl-head-hora{font-size:10px;color:#555;display:flex;align-items:center;justify-content:center;}
+.tl-head-dia{font-size:11px;font-weight:500;color:#999;text-align:center;padding:6px 2px;border-left:0.5px solid #1e1e1e;white-space:nowrap;}
+.tl-head-dia.hoy{background:#2a1f0a;color:#E0A93E;}
+.tl-body{display:grid;position:relative;min-width:min-content;}
+.tl-horas{position:relative;border-right:0.5px solid #222;background:#111;}
+.tl-hora{position:absolute;right:6px;transform:translateY(-50%);font-size:10px;color:#777;white-space:nowrap;background:#111;padding:0 2px;}
+.tl-hora:first-child{transform:none;}
+.tl-col{position:relative;border-left:0.5px solid #1e1e1e;cursor:pointer;
+  background-image:linear-gradient(to bottom,#2c2c2c 1px,transparent 1px),linear-gradient(to bottom,#1b1b1b 1px,transparent 1px);}
+.tl-col.hoy{background-color:#15140f;}
+.tl-col.drag-over{background-color:#1e1a2e;outline:2px dashed #7C6FCD;outline-offset:-2px;}
+.block.tl-block{position:absolute;left:2px;right:3px;width:auto;z-index:2;box-shadow:0 1px 0 #00000055;}
+.block.tl-block.compacto{justify-content:center;padding:1px 5px;}
+.block.tl-block{justify-content:flex-start;gap:2px;}
+.tl-block .block-title{font-size:11px;flex-shrink:0;}
+.tl-block .block-footer{min-width:0;}
+.tl-block .block-time{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.tl-block .block-time{font-size:10px;}
+.block.tl-block:hover{transform:none;}
+.tl-ahora{position:absolute;left:0;right:0;height:2px;background:#E24B4A;box-shadow:0 0 8px #E24B4A88;z-index:5;pointer-events:none;}
+.tl-ahora-punto{position:absolute;top:-4px;width:10px;height:10px;border-radius:50%;background:#E24B4A;box-shadow:0 0 8px #E24B4A;}
+.b-sincat{background:#1c1c1c;color:#d0cdc8;border-left:3px solid #555;}
+@media(max-width:600px){ .tl-block .block-title{font-size:12px;} .tl-block .block-time{font-size:11px;} .tl-hora{font-size:11px;} }
 table.cal{border-collapse:collapse;width:100%;min-width:700px;table-layout:fixed;height:100%;}
 table.cal thead{position:sticky;top:0;z-index:10;}
 table.cal thead tr:first-child th{background:#141414;color:#999;font-size:11px;font-weight:500;padding:5px 4px;text-align:center;border:0.5px solid #1e1e1e;}
@@ -951,7 +977,7 @@ function render(){
   else renderAnio(el);
 }
 
-// ── VISTA SEMANA ─────────────────────────────────────────
+// ── BLOQUES ───────────────────────────────────────────────
 function statusBadge(e){
   if(!e || !e.estado) return '';
   const map = {completado:'badge-completado',pendiente:'badge-pendiente',progreso:'badge-progreso',cancelado:'badge-cancelado'};
@@ -977,130 +1003,228 @@ function setNavTitle(title, year){
   const yrEl = document.getElementById('nav-year');
   if(yrEl) yrEl.textContent = year || '';
 }
-function renderSemana(el){
-  const dates=getDates();
-  const m=dates[0],sun=dates[6];
-  setNavTitle(m.getDate()+' '+MESES[m.getMonth()]+' – '+sun.getDate()+' '+MESES[sun.getMonth()], sun.getFullYear());
-  
+// ── LÍNEA DE TIEMPO CON HORARIOS EXACTOS ──────────────────
+// Las actividades se dibujan en su hora y duración reales (como Google Calendar):
+// una de 7:45 a 8:30 empieza a tres cuartos del renglón de 7:30 y termina en la línea de 8:30.
+// La cuadrícula es de medias horas (5:00 a 24:00) y cada actividad dura al menos 30 minutos.
+const INICIO_DIA=5*60, FIN_DIA=24*60, DURACION_MIN=30;
+let tlRowH=36; // alto en px de cada media hora en la vista que está en pantalla
 
-  let html='<div class="week-wrap"><table class="cal"><thead><tr><th class="th-time">Hora</th>';
-  dates.forEach((d,i)=>{
-    const bg=isToday(d)?'style="background:#2a1f0a;color:#E0A93E;border-color:#E0A93E44;"':'';
-    html+=`<th ${bg}>${DAYS_S[i]} ${d.getDate()}</th>`;
+function prefijoFecha(d){ return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); }
+function fechaDePrefijo(p){ const [y,m,d]=p.split('-').map(Number); return new Date(y,m,d); }
+// Intervalo real en minutos de una actividad guardada en la llave "y-m-d_slot"
+function intervaloDe(key, e){
+  const si=parseInt(key.split('_')[1]);
+  const ini = e.horaI ? horaAMin(e.horaI) : INICIO_DIA+si*30;
+  let fin = e.horaF ? finAMin(e.horaF) : ini+(e.dur||1)*30;
+  if(fin<=ini) fin=ini+DURACION_MIN;
+  return {ini, fin};
+}
+// Todas las actividades de un día, ordenadas por hora de inicio
+function actividadesDelDia(prefijo){
+  const lista=[];
+  Object.keys(data).forEach(k=>{
+    if(k.split('_')[0]!==prefijo) return;
+    const e=data[k];
+    if(!e||e==='__EMPTY__') return;
+    const si=parseInt(k.split('_')[1]);
+    if(isNaN(si)||si<0||si>=SLOTS.length) return;
+    const iv=intervaloDe(k,e);
+    lista.push({key:k, e, si, ini:iv.ini, fin:iv.fin});
   });
-  html+='</tr></thead><tbody>';
+  return lista.sort((a,b)=>a.ini-b.ini);
+}
+// Actividades que se enciman (minuto a minuto) con el horario [ini, fin), sin contar excluirKey
+function actividadesQueChocan(prefijo, ini, fin, excluirKey){
+  return actividadesDelDia(prefijo).filter(a=>a.key!==excluirKey && a.ini<fin && ini<a.fin);
+}
 
-  const skip={};
-  SLOTS.forEach((slot,si)=>{
-    html+=`<tr data-si="${si}"><td class="tc">${slot}</td>`;
-    dates.forEach((d,di)=>{
-      const k=fkey(d,si);
-      if(skip[k]){return;}
-      const e=getEntry(d,si,di);
-      if(e&&e.dur>1){
-        for(let x=1;x<e.dur;x++) skip[fkey(d,si+x)]=true;
-        html+=`<td class="slot" rowspan="${e.dur}" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="oDrp(event,'${k}',${di},${si})" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">${blockHtml(e,k,di,si)}</td>`;
-      } else if(e){
-        html+=`<td class="slot" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="oDrp(event,'${k}',${di},${si})" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">${blockHtml(e,k,di,si)}</td>`;
-      } else {
-        html+=`<td class="slot" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="oDrp(event,'${k}',${di},${si})" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})"></td>`;
-      }
+function htmlBloqueTL(a, di, rowH){
+  const e=a.e;
+  const top=(a.ini-INICIO_DIA)/30*rowH;
+  const durVisual=Math.max(DURACION_MIN, a.fin-a.ini);
+  const alto=Math.max(14, durVisual/30*rowH-2);
+  const lbl=e.titulo||e.sub||e.cat||'Actividad';
+  const rango=minAHora(a.ini)+' – '+minAHora(a.fin===1440?0:a.fin);
+  const compacto=alto<34;
+  const cat=e.cat||'sincat';
+  return `<div class="block tl-block b-${cat}${e.origenPendiente?' from-pendiente':''}${compacto?' compacto':''}" style="top:${top+1}px;height:${alto}px;"
+      draggable="true" ondragstart="oDS(event,'${a.key}',${di},${a.si})" ondragend="oDE(event)"
+      onclick="event.stopPropagation();openPanel('${a.key}','',${di},${a.si})">
+    ${compacto
+      ? `<span class="block-title">${pendienteMarker(e)}${lbl} <span class="block-time">· ${minAHora(a.ini)}</span></span>`
+      : `<span class="block-title">${pendienteMarker(e)}${lbl}</span><div class="block-footer"><span class="block-time">${rango}</span>${statusBadge(e)}</div>`}
+  </div>`;
+}
+
+// Arma la línea de tiempo para uno o varios días.
+//  fechas: arreglo de Date · opts: {rowH, encabezado (bool), colMin (px), horasW (px)}
+function htmlLineaTiempo(fechas, opts){
+  const rowH=opts.rowH; tlRowH=rowH;
+  const horasW=opts.horasW||52, colMin=opts.colMin||0;
+  const cols=`${horasW}px repeat(${fechas.length}, minmax(${colMin}px, 1fr))`;
+  const altoTotal=SLOTS.length*rowH;
+  let html=`<div class="tl-scroll">`;
+  if(opts.encabezado){
+    html+=`<div class="tl-head" style="grid-template-columns:${cols};">
+      <div class="tl-head-hora">Hora</div>`;
+    fechas.forEach((d,i)=>{
+      const di=(d.getDay()+6)%7;
+      html+=`<div class="tl-head-dia${isToday(d)?' hoy':''}">${DAYS_S[di]} ${d.getDate()}</div>`;
     });
-    html+='</tr>';
+    html+=`</div>`;
+  }
+  html+=`<div class="tl-body" style="grid-template-columns:${cols};height:${altoTotal}px;">`;
+  // Columna de horas: solo horas en punto
+  html+=`<div class="tl-horas">`;
+  for(let h=5; h<24; h++){
+    const top=(h*60-INICIO_DIA)/30*rowH;
+    html+=`<div class="tl-hora" style="top:${top}px;">${h}:00</div>`;
+  }
+  html+=`</div>`;
+  fechas.forEach(d=>{
+    const di=(d.getDay()+6)%7, pref=prefijoFecha(d);
+    html+=`<div class="tl-col${isToday(d)?' hoy':''}" data-f="${pref}" data-di="${di}"
+        style="background-size:100% ${rowH*2}px, 100% ${rowH}px;"
+        onclick="clicColumna(event,this)" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="soltarEnColumna(event,this)">`;
+    actividadesDelDia(pref).forEach(a=>{ html+=htmlBloqueTL(a, di, rowH); });
+    html+=`</div>`;
   });
-  html+='</tbody></table></div>';
-  el.innerHTML=html;
+  html+=`</div></div>`;
+  return html;
+}
+
+// Después de dibujar: línea de la hora actual y desplazamiento inicial
+function prepararLineaTiempo(contenedor, fechas){
+  const sc=contenedor.querySelector('.tl-scroll'); if(!sc) return;
   dibujarLineaTiempo();
+  const ahora=new Date(), minAhora=ahora.getHours()*60+ahora.getMinutes();
+  let objetivo;
+  if(fechas.some(d=>isToday(d)) && minAhora>=INICIO_DIA) objetivo=minAhora-60;
+  else {
+    const primeras=fechas.map(d=>actividadesDelDia(prefijoFecha(d))[0]).filter(Boolean).map(a=>a.ini);
+    objetivo=(primeras.length?Math.min(...primeras):7*60)-30;
+  }
+  const y=Math.max(0,(objetivo-INICIO_DIA)/30*tlRowH);
+  requestAnimationFrame(()=>{ sc.scrollTop=y; });
 }
 
 // ── LÍNEA DE HORA ACTUAL ──────────────────────────────────
 function dibujarLineaTiempo(){
-  const now=new Date();
-  const h=now.getHours();
-  const mn=now.getMinutes();
-  const totalMinsDesde5=(h*60+mn)-5*60;
-  if(totalMinsDesde5<0||totalMinsDesde5>19*60) return;
-  if(view==='semana'){
-    const wrap=document.querySelector('.week-wrap');
-    if(!wrap) return;
-    const dates=getDates();
-    const todayIdx=dates.findIndex(d=>isToday(d));
-    if(todayIdx<0) return;
-    wrap.style.position='relative';
-    // Ubicamos la fila EXACTA del slot actual (en vez de calcular una proporción sobre
-    // la altura total de la tabla, que puede acumular errores de redondeo del navegador
-    // a lo largo de 38 filas). Así la línea siempre queda alineada con precisión.
-    const si=Math.floor(totalMinsDesde5/30);
-    const frac=(totalMinsDesde5%30)/30;
-    const row=wrap.querySelector(`tr[data-si="${si}"]`);
-    if(!row) return;
-    const topPx=row.offsetTop + row.offsetHeight*frac;
-    const line=document.createElement('div');
-    line.id='time-line';
-    line.style.cssText=`position:absolute;left:0;right:0;height:2px;background:#E24B4A;box-shadow:0 0 8px #E24B4A88;z-index:20;pointer-events:none;top:${topPx}px;`;
-    const dot=document.createElement('div');
-    dot.style.cssText=`position:absolute;left:0;width:10px;height:10px;background:#E24B4A;border-radius:50%;top:-4px;z-index:21;box-shadow:0 0 10px #E24B4A;`;
-    line.appendChild(dot);
-    const old=document.getElementById('time-line');
-    if(old) old.remove();
-    wrap.appendChild(line);
-  }
+  document.querySelectorAll('.tl-ahora').forEach(x=>x.remove());
+  const body=document.querySelector('.tl-body'); if(!body) return;
+  const now=new Date(), min=now.getHours()*60+now.getMinutes();
+  if(min<INICIO_DIA||min>FIN_DIA) return;
+  const colHoy=body.querySelector('.tl-col.hoy'); if(!colHoy) return;
+  const top=(min-INICIO_DIA)/30*tlRowH;
+  const line=document.createElement('div');
+  line.className='tl-ahora';
+  line.style.top=top+'px';
+  line.innerHTML='<span class="tl-ahora-punto"></span>';
+  body.appendChild(line);
+  // El punto se coloca al inicio de la columna de hoy
+  line.firstChild.style.left=(colHoy.offsetLeft-5)+'px';
 }
 if(window._timeLineInterval) clearInterval(window._timeLineInterval);
 window._timeLineInterval=setInterval(dibujarLineaTiempo, 60000);
 
+// Minuto (redondeado a 15) que corresponde a una posición vertical dentro de una columna
+function minutoEnColumna(ev, col){
+  const r=col.getBoundingClientRect();
+  const y=ev.clientY-r.top;
+  const min=INICIO_DIA+Math.floor(y/tlRowH*30/15)*15;
+  return Math.max(INICIO_DIA, Math.min(FIN_DIA-DURACION_MIN, min));
+}
+// Tocar un espacio vacío abre una actividad nueva en esa media hora.
+// Si esa media hora ya está ocupada en parte, empieza cuando termina la actividad anterior.
+function clicColumna(ev, col){
+  if(ev.target.closest('.tl-block')) return;
+  const pref=col.dataset.f, di=parseInt(col.dataset.di);
+  const r=col.getBoundingClientRect();
+  const si=Math.max(0,Math.min(SLOTS.length-1,Math.floor((ev.clientY-r.top)/tlRowH)));
+  abrirNuevaEn(pref, di, INICIO_DIA+si*30);
+}
+// Abre el panel para una actividad nueva que empiece en "ini" o en el siguiente hueco libre
+function abrirNuevaEn(pref, di, ini){
+  let inicio=ini, vueltas=0;
+  while(vueltas++<80){
+    const choque=actividadesQueChocan(pref, inicio, inicio+DURACION_MIN, null)[0];
+    if(!choque) break;
+    inicio=choque.fin;
+  }
+  if(inicio+DURACION_MIN>FIN_DIA){ alert('Ese día ya no tiene horarios libres después de esa hora.'); return false; }
+  const si=timeToSlot(minAHora(inicio));
+  const key=pref+'_'+si;
+  if(data[key]&&data[key]!=='__EMPTY__'){ openPanel(key,'',di,si); return true; }
+  openPanel(key,'',di,si);
+  document.getElementById('p-hora-i').value=minAHora(inicio);
+  document.getElementById('p-hora-f').value=minAHora(inicio+DURACION_MIN);
+  syncDurFromHoras();
+  return true;
+}
+// Soltar una actividad arrastrada (computadora): se mueve a esa hora, en pasos de 15 min
+async function soltarEnColumna(ev, col){
+  ev.preventDefault(); col.classList.remove('drag-over');
+  if(!dragSrc) return;
+  const srcKey=dragSrc.key; dragSrc=null;
+  const src=data[srcKey]; if(!src||src==='__EMPTY__') return;
+  const iv=intervaloDe(srcKey, src), duracion=Math.max(DURACION_MIN, iv.fin-iv.ini);
+  const pref=col.dataset.f;
+  let ini=minutoEnColumna(ev, col);
+  if(ini+duracion>FIN_DIA) ini=FIN_DIA-duracion;
+  await moverActividad(srcKey, pref, ini, ini+duracion);
+}
+async function moverActividad(srcKey, pref, ini, fin){
+  const src=data[srcKey];
+  const destKey=pref+'_'+timeToSlot(minAHora(ini));
+  const choques=actividadesQueChocan(pref, ini, fin, srcKey);
+  if(choques.length){
+    const nombres=choques.map(c=>'"'+(c.e.titulo||c.e.sub||c.e.cat)+'"').join(', ');
+    if(!confirm('Ese horario se encima con '+nombres+'. ¿Quieres reemplazarla?')) return;
+  }
+  const previos={};
+  [srcKey,destKey,...choques.map(c=>c.key)].forEach(k=>{ if(!(k in previos)) previos[k]=(data[k]!==undefined)?data[k]:'__EMPTY__'; });
+  for(const c of choques) await guardar(c.key,'__EMPTY__');
+  if(srcKey!==destKey) await guardar(srcKey,'__EMPTY__');
+  const durSlots=Math.max(1, Math.ceil((fin-INICIO_DIA)/30)-timeToSlot(minAHora(ini)));
+  await guardar(destKey, {...src, horaI:minAHora(ini), horaF:minAHora(fin), dur:durSlots});
+  registrarDeshacer('Actividad movida', async ()=>{
+    for(const k of Object.keys(previos)) await guardar(k, previos[k]);
+    render();
+  });
+  render();
+}
+
+// ── VISTA SEMANA ─────────────────────────────────────────
+function alturaDisponible(el, restar){ return Math.max(200,(el.clientHeight||window.innerHeight-120)-restar); }
+function renderSemana(el){
+  const dates=getDates();
+  const m=dates[0],sun=dates[6];
+  setNavTitle(m.getDate()+' '+MESES[m.getMonth()]+' – '+sun.getDate()+' '+MESES[sun.getMonth()], sun.getFullYear());
+  const movil=window.innerWidth<600;
+  // En computadora el día completo (5:00 a 24:00) cabe en pantalla; en celular cada media hora es más alta
+  const rowH = movil ? 40 : Math.max(18, alturaDisponible(el, 30)/SLOTS.length);
+  el.innerHTML=htmlLineaTiempo(dates,{rowH, encabezado:true, colMin: movil?92:0, horasW: movil?44:52});
+  prepararLineaTiempo(el, dates);
+}
+
 // ── VISTA DÍA ────────────────────────────────────────────
 function renderDia(el){
-  const today=new Date();
-  today.setHours(0,0,0,0);
-  const target=new Date(today);
-  target.setDate(target.getDate()+dayOff);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const target=new Date(today); target.setDate(target.getDate()+dayOff);
   const di=(target.getDay()+6)%7;
-
   setNavTitle(DAYS[di]+', '+target.getDate()+' '+MESES_L[target.getMonth()], target.getFullYear());
-  
-
-  let html=`<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;">
+  const movil=window.innerWidth<600;
+  const rowH = movil ? 44 : Math.max(18, alturaDisponible(el, 40)/SLOTS.length);
+  el.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;">
     <div style="background:#1a1a1a;color:#f5f0e8;padding:8px 20px;display:flex;gap:20px;align-items:center;flex-shrink:0;">
       <span style="font-size:18px;font-weight:600;">${DAYS[di]}</span>
       <span style="font-size:12px;color:#f5f0e880;">${target.getDate()} de ${MESES_L[target.getMonth()]} ${target.getFullYear()}</span>
       <span style="font-size:12px;color:#f0ede850;margin-left:auto;">León, Gto.</span>
     </div>
-    <div style="flex:1;overflow:auto;">`;
-
-  // Alto mínimo por renglón para que título y hora quepan sin encimarse (en celular el cálculo daba ~17px)
-  // (en computadora se conserva el tamaño original, que cabe el día completo en pantalla)
-  const rh=window.innerWidth<600?`max(40px, calc((100vh - 114px) / 38))`:`calc((100vh - 114px) / 38)`;
-  const skip={};
-  SLOTS.forEach((slot,si)=>{
-    const k=fkey(target,si);
-    if(skip[k]) return;
-    const e=getEntry(target,si,di);
-    const tcBg='background:#111;color:#9a9a9a;';
-    if(e&&e.dur>1){
-      for(let x=1;x<e.dur;x++) skip[fkey(target,si+x)]=true;
-      html+=`<div style="display:flex;height:calc(${rh} * ${e.dur});flex-shrink:0;border-bottom:1px solid #222;">
-        <div style="width:90px;flex-shrink:0;font-size:9px;text-align:right;padding:0 8px;${tcBg}border-right:1px solid #222;display:flex;align-items:flex-start;padding-top:4px;">${slot}</div>
-        <div style="flex:1;padding:2px;cursor:pointer;background:#111;" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="oDrp(event,'${k}',${di},${si})" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-          ${blockHtml(e,k,di,si,'style="height:100%;"')}
-        </div>
-      </div>`;
-    } else if(e){
-      html+=`<div style="display:flex;height:${rh};flex-shrink:0;border-bottom:1px solid #222;">
-        <div style="width:90px;flex-shrink:0;font-size:9px;text-align:right;padding:0 8px;${tcBg}border-right:1px solid #222;display:flex;align-items:center;">${slot}</div>
-        <div style="flex:1;padding:2px;cursor:pointer;background:#111;" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="oDrp(event,'${k}',${di},${si})" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-          ${blockHtml(e,k,di,si,'style="height:100%;"')}
-        </div>
-      </div>`;
-    } else {
-      html+=`<div style="display:flex;height:${rh};flex-shrink:0;border-bottom:1px solid #222;">
-        <div style="width:90px;flex-shrink:0;font-size:9px;text-align:right;padding:0 8px;${tcBg}border-right:1px solid #222;display:flex;align-items:center;">${slot}</div>
-        <div style="flex:1;padding:2px;cursor:pointer;background:#111;" ondragover="oDO(event)" ondragleave="oDL(event)" ondrop="oDrp(event,'${k}',${di},${si})" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})"></div>
-      </div>`;
-    }
-  });
-  html+='</div></div>';
-  el.innerHTML=html;
+    <div style="flex:1;min-height:0;">${htmlLineaTiempo([target],{rowH, horasW:48})}</div>
+  </div>`;
+  prepararLineaTiempo(el, [target]);
 }
 
 // ── VISTA MES ────────────────────────────────────────────
@@ -1278,97 +1402,13 @@ function renderHoy(el){
       </div>`;
     });
     html+=`</div></div>`;
-    // Línea de tiempo móvil
-    html+=`<div style="flex:1;overflow:auto;padding:4px 8px;position:relative;" id="hoy-timeline-mobile">`;
-    const skip={};
-    const slotHm=36;
-    SLOTS.forEach((slot,si)=>{
-      const k=fkey(target,si);
-      if(skip[k]){return;}
-      const e=getEntry(target,si,di);
-      const isCur=esHoy&&isCurrentSlot(si);
-      const tcBg=isCur?'background:#2a1f0a;color:#E0A93E;':'color:#666;';
-      if(e&&e.dur>1){
-        for(let x=1;x<e.dur;x++) skip[fkey(target,si+x)]=true;
-        html+=`<div style="display:flex;gap:6px;margin-bottom:1px;align-items:stretch;min-height:${e.dur*slotHm}px;">
-          <div style="width:62px;flex-shrink:0;font-size:8px;text-align:right;padding-top:6px;white-space:nowrap;${tcBg}">${slotToTime(si)}–${slotToTime(si+1)}</div>
-          <div style="flex:1;cursor:pointer;" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-            <div class="b-${e.cat}${e.origenPendiente?' from-pendiente':''}" style="border-radius:8px;padding:7px 10px;min-height:${e.dur*slotHm}px;">
-              <div style="font-size:12px;font-weight:500;">${pendienteMarker(e)}${e.titulo||e.sub||e.cat}</div>
-              <div style="font-size:9px;opacity:.7;">${e.horaI||slotToTime(si)} – ${e.horaF||slotToTime(si+e.dur)}</div>
-              ${e.estado?`<span class="block-badge badge-${e.estado}" style="font-size:9px;border-radius:20px;padding:1px 6px;">${e.estado==='completado'?'✓':e.estado}</span>`:''}
-            </div>
-          </div>
-        </div>`;
-      } else if(e){
-        html+=`<div style="display:flex;gap:6px;margin-bottom:1px;align-items:center;min-height:${slotHm}px;">
-          <div style="width:62px;flex-shrink:0;font-size:8px;text-align:right;white-space:nowrap;${tcBg}">${slotToTime(si)}–${slotToTime(si+1)}</div>
-          <div style="flex:1;cursor:pointer;" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-            <div class="b-${e.cat}${e.origenPendiente?' from-pendiente':''}" style="border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;">
-              <div><div style="font-size:12px;font-weight:500;">${pendienteMarker(e)}${e.titulo||e.sub||e.cat}</div><div style="font-size:9px;opacity:.7;">${e.horaI||slotToTime(si)}</div></div>
-              ${e.estado?`<span class="block-badge badge-${e.estado}" style="font-size:9px;border-radius:20px;padding:1px 6px;">${e.estado==='completado'?'✓':e.estado}</span>`:''}
-            </div>
-          </div>
-        </div>`;
-      } else {
-        html+=`<div style="display:flex;gap:6px;margin-bottom:1px;align-items:center;min-height:${slotHm}px;" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-          <div style="width:62px;flex-shrink:0;font-size:8px;text-align:right;white-space:nowrap;${tcBg}">${slotToTime(si)}–${slotToTime(si+1)}</div>
-          <div style="flex:1;height:${slotHm}px;border-radius:4px;cursor:pointer;border-left:2px solid transparent;"></div>
-        </div>`;
-      }
-    });
-    html+=`</div>`;
+    // Línea de tiempo (horarios exactos)
+    html+=`<div style="flex:1;min-height:0;">${htmlLineaTiempo([target],{rowH:44, horasW:44})}</div>`;
 
   } else {
     // ── COMPUTADORA: 3 columnas — horas | actividades | hábitos ──
-    html+=`<div style="display:grid;grid-template-columns:90px 1fr 380px;flex:1;overflow:hidden;">`;
-
-    // Columna horas (scroll sincronizado con actividades via JS)
-    html+=`<div style="border-right:0.5px solid #222;overflow:hidden;background:#111;height:100%;" id="hoy-horas">`;
-    const slotH=36;
-    SLOTS.forEach((slot,si)=>{
-      const isCurrent=esHoy&&isCurrentSlot(si);
-      const color=isCurrent?'#E0A93E':'#888';
-      const bg=isCurrent?'background:#2a1f0a;':'';
-      html+=`<div style="height:${slotH}px;font-size:9px;color:${color};text-align:right;padding:0 8px;border-bottom:0.5px solid #1a1a1a;white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;${bg}">${slot}</div>`;
-    });
-    html+=`</div>`;
-
-    // Columna actividades
-    html+=`<div style="border-right:0.5px solid #1e1e1e;overflow:auto;position:relative;height:100%;" id="hoy-timeline">`;
-    const skip2={};
-    SLOTS.forEach((slot,si)=>{
-      const k=fkey(target,si);
-      if(skip2[k]) return;
-      const e=getEntry(target,si,di);
-      const tcBg=esHoy&&isCurrentSlot(si)?'background:#1a1a10;':'';
-      const slotH=36;
-      if(e&&e.dur>1){
-        for(let x=1;x<e.dur;x++) skip2[fkey(target,si+x)]=true;
-        html+=`<div style="border-bottom:0.5px solid #222;height:${e.dur*slotH}px;padding:2px;cursor:pointer;${tcBg}" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-          <div class="b-${e.cat}${e.origenPendiente?' from-pendiente':''}" style="height:100%;border-radius:6px;padding:6px 10px;">
-            <div style="font-size:11px;font-weight:500;">${pendienteMarker(e)}${e.titulo||e.sub||e.cat}</div>
-            <div style="font-size:9px;opacity:.7;">${e.horaI||slotToTime(si)} – ${e.horaF||slotToTime(si+e.dur)}</div>
-            ${e.estado?`<span class="block-badge badge-${e.estado}" style="font-size:8px;border-radius:20px;padding:1px 5px;">${e.estado==='completado'?'✓':e.estado}</span>`:''}
-          </div>
-        </div>`;
-      } else if(e){
-        html+=`<div style="border-bottom:0.5px solid #222;height:${slotH}px;padding:2px;cursor:pointer;${tcBg}" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})">
-          <div class="b-${e.cat}${e.origenPendiente?' from-pendiente':''}" style="height:100%;border-radius:6px;padding:5px 10px;display:flex;justify-content:space-between;align-items:center;">
-            <div><div style="font-size:11px;font-weight:500;">${pendienteMarker(e)}${e.titulo||e.sub||e.cat}</div><div style="font-size:9px;opacity:.7;">${e.horaI||slotToTime(si)} – ${e.horaF||slotToTime(si+1)}</div></div>
-            ${e.estado?`<span class="block-badge badge-${e.estado}" style="font-size:8px;border-radius:20px;padding:1px 5px;">${e.estado==='completado'?'✓':e.estado}</span>`:''}
-          </div>
-        </div>`;
-      } else {
-        html+=`<div style="border-bottom:0.5px solid #1a1a1a;height:${slotH}px;cursor:pointer;${tcBg}" onclick="openPanel('${k}','${DAYS[di]} · ${slot}',${di},${si})" onmouseover="this.querySelector('.slot-hint').style.opacity=1;this.style.background='#141414'" onmouseout="this.querySelector('.slot-hint').style.opacity=0;this.style.background='transparent'">
-          <div style="padding:3px 8px;height:100%;display:flex;align-items:center;">
-            <span class="slot-hint" style="font-size:10px;color:#333;opacity:0;transition:opacity .15s;">+ agregar</span>
-          </div>
-        </div>`;
-      }
-    });
-    // Línea de hora actual — se inserta via JS después del render
-    html+=`</div>`;
+    html+=`<div style="display:grid;grid-template-columns:1fr 380px;flex:1;overflow:hidden;min-height:0;">`;
+    html+=`<div style="border-right:0.5px solid #1e1e1e;min-height:0;">${htmlLineaTiempo([target],{rowH:36, horasW:60})}</div>`;
 
     // Columna derecha: hábitos
     html+=`<div style="overflow:auto;padding:14px 12px;">
@@ -1398,58 +1438,7 @@ function renderHoy(el){
   html+=`</div>`;
   el.innerHTML=html;
 
-  // Scroll y línea de hora en móvil
-  if(isMobile&&esHoy){
-    const tlm=document.getElementById('hoy-timeline-mobile');
-    if(tlm){
-      const now=new Date();
-      const slotH=36;
-      const totalMins=(now.getHours()*60+now.getMinutes())-5*60;
-      if(totalMins>0&&totalMins<=19*60){
-        const topPx=Math.round((totalMins/30)*slotH);
-        const line=document.createElement('div');
-        line.style.cssText=`position:absolute;left:0;right:0;top:${topPx}px;height:2px;background:#E24B4A;box-shadow:0 0 6px #E24B4A88;z-index:20;pointer-events:none;`;
-        const dot=document.createElement('div');
-        dot.style.cssText=`position:absolute;left:60px;top:-4px;width:10px;height:10px;border-radius:50%;background:#E24B4A;box-shadow:0 0 6px #E24B4A;`;
-        line.appendChild(dot);
-        tlm.appendChild(line);
-        requestAnimationFrame(()=>{
-          requestAnimationFrame(()=>{ tlm.scrollTop=Math.max(0,topPx-150); });
-        });
-      }
-    }
-  }
-  if(!isMobile){
-    const tl=document.getElementById('hoy-timeline');
-    const hl=document.getElementById('hoy-horas');
-    if(tl&&hl) tl.addEventListener('scroll',()=>{ hl.scrollTop=tl.scrollTop; });
-    if(esHoy&&tl){
-      const now=new Date();
-      const slotH=36;
-      const totalMins=(now.getHours()*60+now.getMinutes())-5*60;
-      if(totalMins>0&&totalMins<=19*60){
-        const topPx=(totalMins/30)*slotH;
-        const line=document.createElement('div');
-        line.style.cssText=`position:absolute;left:0;right:0;top:${topPx}px;height:2px;background:#E24B4A;box-shadow:0 0 8px #E24B4A88;z-index:20;pointer-events:none;`;
-        const dot=document.createElement('div');
-        dot.style.cssText=`position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#E24B4A;box-shadow:0 0 8px #E24B4A;`;
-        line.appendChild(dot);
-        tl.style.position='relative';
-        tl.appendChild(line);
-        requestAnimationFrame(()=>{
-          requestAnimationFrame(()=>{
-            const scrollTo=Math.max(0,topPx-150);
-            tl.scrollTop=scrollTo;
-            if(hl) hl.scrollTop=scrollTo;
-          });
-        });
-      } else {
-        setTimeout(()=>{ tl.scrollTop=0; if(hl) hl.scrollTop=0; },100);
-      }
-    } else if(tl){
-      setTimeout(()=>{ tl.scrollTop=0; if(hl) hl.scrollTop=0; },100);
-    }
-  }
+  prepararLineaTiempo(el, [target]);
 }
 
 function isCurrentSlot(si){
@@ -1667,108 +1656,70 @@ function syncDurFromHoras(){
   if(!hi||!hf) return;
   const ini=horaAMin(hi);
   let fin=finAMin(hf);
-  if(fin<=ini) fin=ini+30; // el fin no puede quedar antes del inicio
+  let ajustado=false;
+  // Mínimo 30 minutos: si el fin queda antes, se recorre solo
+  if(fin-ini<30){ fin=Math.min(ini+30,1440); ajustado=true; document.getElementById('p-hora-f').value=minAHora(fin); }
   const siNew=timeToSlot(hi);
   // Renglones que ocupa: desde el renglón donde empieza hasta el que contiene el final
   const sfNew=Math.ceil((fin-5*60)/30);
   aDur=Math.max(1,sfNew-siNew); aSi=siNew;
   document.getElementById('p-dur').value=Math.min(aDur,parseInt(document.getElementById('p-dur').max));
-  document.getElementById('p-dur-lbl').textContent=textoDuracion(fin-ini);
+  document.getElementById('p-dur-lbl').textContent=textoDuracion(fin-ini)+(ajustado?' (mínimo)':'');
   actualizarLblPanel();
 }
 async function saveCell(){
   if(!akey) return;
-  const horaI=document.getElementById('p-hora-i').value;
-  const horaF=document.getElementById('p-hora-f').value;
-  const newSi=horaI?timeToSlot(horaI):aSiOriginal;
+  let horaI=document.getElementById('p-hora-i').value;
+  let horaF=document.getElementById('p-hora-f').value;
+  const prefijo=akey.split('_')[0];
+  if(!horaI){ horaI=slotToTime(aSiOriginal); }
+  let ini=horaAMin(horaI);
+  if(ini<INICIO_DIA){ alert('La agenda empieza a las 5:00. Elige una hora de inicio a partir de las 5:00.'); return; }
+  let fin=horaF?finAMin(horaF):ini+DURACION_MIN;
+  // Regla: toda actividad dura al menos 30 minutos (así siempre se lee bien en la agenda)
+  let ajustada=false;
+  if(fin-ini<DURACION_MIN){ fin=ini+DURACION_MIN; ajustada=true; }
+  if(fin>FIN_DIA){ fin=FIN_DIA; if(fin-ini<DURACION_MIN){ ini=FIN_DIA-DURACION_MIN; } ajustada=true; }
+  horaI=minAHora(ini); horaF=minAHora(fin);
+  const newSi=timeToSlot(horaI);
+  const durSlots=Math.max(1, Math.ceil((fin-INICIO_DIA)/30)-newSi);
+  const esNuevoDesdePendiente=!!aPendienteOrigenId;
   const entry={
     cat:aCat, sub:aSub||aCat,
     titulo:document.getElementById('p-titulo').value.trim(),
     estado:document.getElementById('p-estado').value,
     horaI, horaF,
-    origenPendiente: !!aPendienteOrigenId || !!aEsDePendienteExistente,
+    origenPendiente: esNuevoDesdePendiente || !!aEsDePendienteExistente,
     desc:document.getElementById('p-desc').value.trim(),
-    dur:aDur
+    dur:durSlots
   };
+  // ¿Esta actividad ya existía en akey? (si viene de un pendiente, es siempre una actividad nueva)
+  const propiaKey = (!esNuevoDesdePendiente && data[akey] && data[akey]!=='__EMPTY__') ? akey : null;
+  const newKey=prefijo+'_'+newSi;
 
-  const parts=akey.split('_');
-  const [dy,dm,dd]=parts[0].split('-').map(Number);
-  const targetDate=new Date(dy,dm,dd);
-  const targetDow=(targetDate.getDay()+6)%7;
-  const moviendo = newSi!==aSiOriginal && newSi>=0 && newSi<SLOTS.length;
-  const esNuevoDesdePendiente = !!aPendienteOrigenId;
-
-  // Validamos conflicto siempre que: (a) el bloque se mueva a otra hora, o (b) sea un bloque nuevo
-  // creado desde un pendiente (aunque se quede en la hora por defecto, esa hora puede ya estar ocupada).
-  // Al editar un bloque YA existente sin moverlo de hora, no aplica (seria "reemplazarse a si mismo").
-  let cubierto=null;
-  if(moviendo || esNuevoDesdePendiente){
-    const siAConsultar = moviendo ? newSi : aSiOriginal;
-    cubierto = bloqueQueCubre(targetDate, targetDow, siAConsultar);
-    if(cubierto){
-      const seguro=confirm('Ya hay una actividad en ese horario ("'+(cubierto.entry.titulo||cubierto.entry.sub||cubierto.entry.cat)+'"). ¿Quieres reemplazarla?');
-      if(!seguro) return;
-    }
+  // Sin actividades encimadas: se revisa minuto a minuto contra las demás actividades del día
+  const choques=actividadesQueChocan(prefijo, ini, fin, propiaKey);
+  if(choques.length){
+    const nombres=choques.map(c=>'"'+(c.e.titulo||c.e.sub||c.e.cat)+'" ('+minAHora(c.ini)+'–'+minAHora(c.fin)+')').join(', ');
+    if(!confirm('Ese horario se encima con '+nombres+'. ¿Quieres reemplazarla?')) return;
   }
+  const previos={};
+  const anotar=k=>{ if(!(k in previos)) previos[k]=(data[k]!==undefined)?data[k]:'__EMPTY__'; };
+  choques.forEach(c=>anotar(c.key)); anotar(newKey); if(propiaKey) anotar(propiaKey);
+  const textoPendienteOriginal = esNuevoDesdePendiente ? pendModoColocacionTextoRespaldo(aPendienteOrigenId) : null;
 
-  // Si al confirmar reemplazar, la actividad existente empezaba en un slot ANTERIOR
-  // (por tener una duración que se extiende hasta cubrir el horario elegido),
-  // hay que limpiar también esa llave original para que no quede un bloque "fantasma".
-  async function limpiarCubiertoSiAplica(slotFinal){
-    if(cubierto && cubierto.si!==slotFinal){
-      await guardar(parts[0]+'_'+cubierto.si, '__EMPTY__');
-    }
-  }
+  for(const c of choques) await guardar(c.key,'__EMPTY__');
+  if(propiaKey && propiaKey!==newKey) await guardar(propiaKey,'__EMPTY__');
+  await guardar(newKey, entry);
+  await sincronizarHabitoDesdeBloque(newKey, entry);
 
-  if(esNuevoDesdePendiente){
-    // Es un bloque NUEVO: NUNCA se debe borrar el slot por defecto (akey) donde se abrió el
-    // panel, porque ahí puede haber una actividad completamente distinta que no debe tocarse
-    // a menos que el usuario haya confirmado explícitamente reemplazarla (arriba).
-    const finalKey=parts[0]+'_'+newSi;
-    const prevFinal = (data[finalKey]!==undefined) ? data[finalKey] : '__EMPTY__';
-    const cubiertoKey = (cubierto && cubierto.si!==newSi) ? (parts[0]+'_'+cubierto.si) : null;
-    const prevCubierto = cubiertoKey ? cubierto.entry : null;
-    const textoPendienteOriginal = pendModoColocacionTextoRespaldo(aPendienteOrigenId);
-
-    await limpiarCubiertoSiAplica(newSi);
-    await guardar(finalKey, entry);
-    await sincronizarHabitoDesdeBloque(finalKey, entry);
-
-    registrarDeshacer('Pendiente agendado', async ()=>{
-      await guardar(finalKey, prevFinal);
-      if(cubiertoKey) await guardar(cubiertoKey, prevCubierto);
-      if(textoPendienteOriginal) await agregarPendiente(textoPendienteOriginal);
-      render();
-    });
-  } else if(moviendo){
-    const newKey=parts[0]+'_'+newSi;
-    const prevAkey = (data[akey]!==undefined) ? data[akey] : '__EMPTY__';
-    const prevNewKey = (data[newKey]!==undefined) ? data[newKey] : '__EMPTY__';
-    const cubiertoKey = (cubierto && cubierto.si!==newSi) ? (parts[0]+'_'+cubierto.si) : null;
-    const prevCubierto = cubiertoKey ? cubierto.entry : null;
-
-    await limpiarCubiertoSiAplica(newSi);
-    await guardar(akey, '__EMPTY__');
-    await guardar(newKey, entry);
-    await sincronizarHabitoDesdeBloque(newKey, entry);
-
-    registrarDeshacer('Actividad movida', async ()=>{
-      await guardar(akey, prevAkey);
-      await guardar(newKey, prevNewKey);
-      if(cubiertoKey) await guardar(cubiertoKey, prevCubierto);
-      render();
-    });
-  } else {
-    const prevAkey = (data[akey]!==undefined) ? data[akey] : '__EMPTY__';
-    await limpiarCubiertoSiAplica(aSiOriginal);
-    await guardar(akey, entry);
-    await sincronizarHabitoDesdeBloque(akey, entry);
-
-    registrarDeshacer('Actividad editada', async ()=>{
-      await guardar(akey, prevAkey);
-      render();
-    });
-  }
+  const etiqueta = esNuevoDesdePendiente ? 'Pendiente agendado' : (propiaKey && propiaKey!==newKey ? 'Actividad movida' : (propiaKey ? 'Actividad editada' : 'Actividad agregada'));
+  registrarDeshacer(etiqueta, async ()=>{
+    for(const k of Object.keys(previos)) await guardar(k, previos[k]);
+    if(textoPendienteOriginal) await agregarPendiente(textoPendienteOriginal);
+    render();
+  });
+  if(ajustada) setTimeout(()=>showSync('Se ajustó a '+horaI+'–'+horaF+' (mínimo 30 min)','ok'),1500);
   // Si este bloque se creó a partir de un pendiente, lo eliminamos de la lista de pendientes
   if(aPendienteOrigenId){
     await borrarPendiente(aPendienteOrigenId, {silencioso:true});
@@ -1855,7 +1806,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-22c';
+const APP_VERSION='2026-12-22e';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
@@ -1934,6 +1885,11 @@ function exportar(){
   const vistaBtn=document.querySelector('.vbtn.active');
   const vista=vistaBtn?vistaBtn.textContent:'';
   const doCapture=()=>{
+    // Mientras se toma la imagen, la línea de tiempo se muestra completa (sin barra de desplazamiento)
+    const scs=[...el.querySelectorAll('.tl-scroll')];
+    const prevEl=el.style.cssText; el.style.overflow='visible'; el.style.height='auto';
+    scs.forEach(x=>{ x.dataset.prev=x.style.cssText; x.style.height='auto'; x.style.overflow='visible'; });
+    const restaurar=()=>{ el.style.cssText=prevEl; scs.forEach(x=>{ x.style.cssText=x.dataset.prev||''; }); };
     html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#f5f4f0',logging:false}).then(canvas=>{
       const final=document.createElement('canvas');
       final.width=canvas.width; final.height=canvas.height+60;
@@ -1942,6 +1898,7 @@ function exportar(){
       ctx.fillStyle='#f5f0e8'; ctx.font=`bold 28px 'Segoe UI',system-ui,sans-serif`;
       ctx.fillText(vista+' — '+titulo,20,40);
       ctx.drawImage(canvas,0,60);
+      restaurar();
       const link=document.createElement('a');
       link.download=`agenda_${titulo.replace(/\s/g,'_')}.png`;
       link.href=final.toDataURL('image/png'); link.click();
@@ -1988,53 +1945,27 @@ function nuevaActividadRapida(){
     if(ref.getMonth()!==hoy.getMonth()||ref.getFullYear()!==hoy.getFullYear()) fecha=ref;
   }
   const dow=(fecha.getDay()+6)%7;
-  let si;
+  let ini;
   if(fecha.getTime()===hoy.getTime()){
-    const ahora=new Date(); const min=ahora.getHours()*60+ahora.getMinutes();
-    si=Math.ceil((min-5*60)/30);
-  } else si=8; // 9:00
-  si=Math.max(0,Math.min(SLOTS.length-1,si));
-  // Buscar la siguiente media hora libre para no abrir encima de otra actividad
-  let libre=si;
-  while(libre<SLOTS.length && bloqueQueCubre(fecha,dow,libre)) libre++;
-  if(libre>=SLOTS.length){ libre=si; while(libre>0 && bloqueQueCubre(fecha,dow,libre)) libre--; }
-  if(bloqueQueCubre(fecha,dow,libre)){ alert('Ese día no tiene horarios libres.'); return; }
-  openPanel(fkey(fecha,libre), DAYS[dow]+' · '+slotToTime(libre), dow, libre);
-  setTimeout(()=>{ const t=document.getElementById('p-titulo'); if(t) t.focus(); },250);
+    const ahora=new Date();
+    ini=Math.ceil((ahora.getHours()*60+ahora.getMinutes())/30)*30; // siguiente media hora
+  } else ini=9*60;
+  ini=Math.max(INICIO_DIA, Math.min(FIN_DIA-DURACION_MIN, ini));
+  if(abrirNuevaEn(prefijoFecha(fecha), dow, ini)){
+    setTimeout(()=>{ const t=document.getElementById('p-titulo'); if(t) t.focus(); },250);
+  }
 }
 
-// ── SWIPE PARA CELULAR ────────────────────────────────────
-// Deslizar el dedo a los lados cambia de día (Hoy y Día) o de mes (Mes).
-(function(){
-  var startX=0, startY=0, dragging=false;
-  document.addEventListener('touchstart', function(e){
-    startX=e.touches[0].clientX;
-    startY=e.touches[0].clientY;
-    // No cuenta si se empieza sobre algo que se desplaza de lado (p. ej. la fila de hábitos),
-    // dentro del panel de edición o con el menú abierto
-    var el=e.target, horizontal=false;
-    while(el && el!==document.body){
-      if(el.scrollWidth>el.clientWidth+2 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)){ horizontal=true; break; }
-      el=el.parentElement;
-    }
-    dragging=!horizontal && !e.target.closest('.panel') && !document.body.classList.contains('menu-abierto');
-  },{passive:true});
-  document.addEventListener('touchend', function(e){
-    if(!dragging) return;
-    dragging=false;
-    if(view!=='dia' && view!=='hoy' && view!=='mes') return;
-    if(document.getElementById('panel').classList.contains('open')) return;
-    var dx=e.changedTouches[0].clientX-startX;
-    var dy=e.changedTouches[0].clientY-startY;
-    if(Math.abs(dx)>80 && Math.abs(dx)>Math.abs(dy)*2){
-      dx<0?navNext():navPrev();
-    }
-  },{passive:true});
-})();
+// Cambio de día o de mes: solo con las flechas ← → (se quitó deslizar con el dedo
+// para evitar cambios de día accidentales al desplazarse por la agenda).
 
-// Re-render en cambio de tamaño de ventana para ajustar layout móvil/escritorio de Mes y Hoy
+let _anchoPrevio=window.innerWidth, _tResize=null;
 window.addEventListener('resize', ()=>{
-  if(view==='mes' || view==='hoy') render();
+  clearTimeout(_tResize);
+  _tResize=setTimeout(()=>{
+    const cambioAncho=window.innerWidth!==_anchoPrevio; _anchoPrevio=window.innerWidth;
+    if(view==='mes'||view==='hoy'||((view==='semana'||view==='dia')&&cambioAncho&&!document.getElementById('panel').classList.contains('open'))) render();
+  },150);
 });
 
 // ── INICIO DE SESIÓN ──────────────────────────────────────
