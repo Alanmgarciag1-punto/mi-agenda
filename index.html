@@ -316,9 +316,9 @@ body.sesion-ok #login{display:none;}
       </div>
       <input type="range" id="p-dur" min="1" max="12" step="1" value="1" oninput="updDur()" style="width:100%;accent-color:#7C6FCD;"/>
       <div class="horario-row">
-        <input type="time" class="pval-input" id="p-hora-i" step="1800" onchange="syncDurFromHoras()"/>
+        <input type="time" class="pval-input" id="p-hora-i" step="60" onchange="syncDurFromHoras()"/>
         <span class="horario-arrow">→</span>
-        <input type="time" class="pval-input" id="p-hora-f" step="1800" onchange="syncDurFromHoras()"/>
+        <input type="time" class="pval-input" id="p-hora-f" step="60" onchange="syncDurFromHoras()"/>
       </div>
     </div>
     <div class="prow" style="flex-direction:column;gap:6px;">
@@ -890,12 +890,13 @@ function bloqueQueCubre(d, dow, si){
 // ── NAVEGACIÓN / VISTAS ──────────────────────────────────
 function setView(v){
   view=v;
+  if(v==='hoy') dayOff=0; // el botón "Hoy" siempre regresa al día de hoy
   localStorage.setItem('agenda_view', v);
   document.querySelectorAll('.vbtn').forEach(b=>b.classList.toggle('active',b.textContent===({semana:'Semana',mes:'Mes','año':'Año',habitos:'Hábitos',hoy:'Hoy'}[v])));
   render();
 }
 function navPrev(){
-  if(view==='hoy'){ dayOff--; }
+  if(view==='hoy'||view==='dia'){ dayOff--; }
   else if(view==='mes'){ monthOff--; localStorage.setItem('agenda_monthOff',monthOff); }
   else if(view==='año'){ yearOff--; localStorage.setItem('agenda_yearOff',yearOff); }
   else if(view==='habitos'){ habitosOff--; localStorage.setItem('agenda_habitosOff',habitosOff); }
@@ -903,7 +904,7 @@ function navPrev(){
   render();
 }
 function navNext(){
-  if(view==='hoy'){ dayOff++; }
+  if(view==='hoy'||view==='dia'){ dayOff++; }
   else if(view==='mes'){ monthOff++; localStorage.setItem('agenda_monthOff',monthOff); }
   else if(view==='año'){ yearOff++; localStorage.setItem('agenda_yearOff',yearOff); }
   else if(view==='habitos'){ habitosOff++; localStorage.setItem('agenda_habitosOff',habitosOff); }
@@ -1040,7 +1041,9 @@ function renderDia(el){
     </div>
     <div style="flex:1;overflow:auto;">`;
 
-  const rh=`calc((100vh - 114px) / 38)`;
+  // Alto mínimo por renglón para que título y hora quepan sin encimarse (en celular el cálculo daba ~17px)
+  // (en computadora se conserva el tamaño original, que cabe el día completo en pantalla)
+  const rh=window.innerWidth<600?`max(40px, calc((100vh - 114px) / 38))`:`calc((100vh - 114px) / 38)`;
   const skip={};
   SLOTS.forEach((slot,si)=>{
     const k=fkey(target,si);
@@ -1229,7 +1232,7 @@ function renderHoy(el){
   // Subheader con contadores
   html+=`<div style="background:#0d0d0d;padding:8px 16px;border-bottom:0.5px solid #1e1e1e;display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap;">
     <span style="background:#162016;color:#8FD44F;border-radius:20px;padding:3px 10px;font-size:11px;">${completados} ✓</span>
-    <span style="background:#2a1a1a;color:#FF8888;border-radius:20px;padding:3px 10px;font-size:11px;">${pendientesCount} pendientes</span>
+    <span style="background:#2a1a1a;color:#FF8888;border-radius:20px;padding:3px 10px;font-size:11px;">${pendientesCount} por hacer</span>
     <span style="background:#1e1e1e;color:#f0ede8;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;">${pct}%</span>
     ${esHoy?'<span style="background:#2a1f0a;color:#E0A93E;border-radius:20px;padding:3px 10px;font-size:11px;">Hoy</span>':''}
   </div>`;
@@ -1525,21 +1528,24 @@ const CAT_BADGE_STYLES = {
 function openPanel(key,lbl,di,si){
   akey=key; aSi=si; aSiOriginal=si;
   if(aPendienteOrigenId===undefined) aPendienteOrigenId=null;
-  const dates=getDates();
-  const diReal=di!==undefined?di:(off%7+7)%7;
-  const e=getEntry(dates[diReal]||new Date(),si,diReal);
+  const [ky,km,kd]=key.split('_')[0].split('-').map(Number);
+  const fechaKey=new Date(ky,km,kd);
+  const diReal=(fechaKey.getDay()+6)%7;
+  const e=getEntry(fechaKey,si,diReal);
+  aDiaPanel=DAYS[diReal];
   aCat=e?e.cat:null; aSub=e?e.sub:null; aDur=e?e.dur:1;
   aEsDePendienteExistente = !!(e && e.origenPendiente);
   const titulo=e&&e.titulo?e.titulo:(e?(e.sub||''):'');
-  document.getElementById('panel-lbl').textContent=lbl;
+  document.getElementById('panel-lbl').textContent=lbl; // se corrige abajo con el horario real del evento
   document.getElementById('panel-titulo-display').textContent=titulo||'Nuevo bloque';
   document.getElementById('p-titulo').value=titulo;
   document.getElementById('p-estado').value=e&&e.estado?e.estado:'';
   
   document.getElementById('p-desc').value=e&&e.desc?e.desc:'';
   document.getElementById('p-dur').value=aDur;
-  document.getElementById('p-hora-i').value=slotToTime(si);
-  document.getElementById('p-hora-f').value=slotToTime(si+aDur);
+  // Si el evento tiene hora exacta guardada (p. ej. 16:45), se respeta; si no, se usa la del renglón
+  document.getElementById('p-hora-i').value=(e&&e.horaI)||slotToTime(si);
+  document.getElementById('p-hora-f').value=(e&&e.horaF)||slotToTime(si+aDur);
   // Badge de categoría en header
   const badge=document.getElementById('panel-cat-badge');
   if(aCat && CAT_LABELS[aCat]){
@@ -1548,6 +1554,9 @@ function openPanel(key,lbl,di,si){
     badge.style.display='inline-block';
   } else { badge.style.display='none'; }
   updDur(); updCatBtns(); renderSubs(); renderEstadoBtns(e&&e.estado?e.estado:'');
+  // updDur() recalcula el fin con la barra de duración; si el evento ya tenía hora de fin exacta, se restaura
+  if(e&&e.horaI&&e.horaF){ document.getElementById('p-hora-f').value=e.horaF; syncDurFromHoras(); }
+  actualizarLblPanel();
   document.getElementById('overlay').classList.add('open');
   document.getElementById('panel').classList.add('open');
   setTimeout(()=>document.getElementById('p-titulo').focus(),200);
@@ -1596,27 +1605,49 @@ function slotToTime(si){
   const m=totalMins%60;
   return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
 }
+// Horas exactas: el evento se dibuja en el renglón de media hora donde empieza
+// (p. ej. 16:45 se dibuja en el de 16:30), pero se guarda y se muestra con su hora exacta.
+function horaAMin(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
+function minAHora(min){ min=((min%1440)+1440)%1440; return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0'); }
+// Minutos de la hora de fin; las 00:00 cuentan como medianoche del mismo día (24:00)
+function finAMin(t){ const m=horaAMin(t); return m===0?1440:m; }
 function timeToSlot(timeStr){
-  const [h,m]=timeStr.split(':').map(Number);
-  return Math.round(((h*60+m)-5*60)/30);
+  return Math.floor((horaAMin(timeStr)-5*60)/30);
+}
+function textoDuracion(mins){
+  return mins>=60?(Math.floor(mins/60))+'h'+(mins%60?' '+mins%60+'min':''):mins+' min';
+}
+// Encabezado del panel: día y horario real del evento (p. ej. "Martes · 11:30 – 12:30")
+let aDiaPanel='';
+function actualizarLblPanel(){
+  const hi=document.getElementById('p-hora-i').value, hf=document.getElementById('p-hora-f').value;
+  if(!hi||!hf) return;
+  document.getElementById('panel-lbl').textContent=(aDiaPanel?aDiaPanel+' · ':'')+hi+' – '+hf;
 }
 function updDur(){
+  // Al mover la barra de duración se conserva la hora exacta de inicio y se recalcula el fin
   aDur=parseInt(document.getElementById('p-dur').value);
   const mins=aDur*30;
-  document.getElementById('p-dur-lbl').textContent=mins>=60?(Math.floor(mins/60))+'h'+(mins%60?' '+mins%60+'min':''):mins+' min';
-  if(aSi!==undefined) document.getElementById('p-hora-f').value=slotToTime(aSi+aDur);
+  document.getElementById('p-dur-lbl').textContent=textoDuracion(mins);
+  const hi=document.getElementById('p-hora-i').value;
+  if(hi) document.getElementById('p-hora-f').value=minAHora(horaAMin(hi)+mins);
+  else if(aSi!==undefined) document.getElementById('p-hora-f').value=slotToTime(aSi+aDur);
+  actualizarLblPanel();
 }
 function syncDurFromHoras(){
   const hi=document.getElementById('p-hora-i').value;
   const hf=document.getElementById('p-hora-f').value;
   if(!hi||!hf) return;
+  const ini=horaAMin(hi);
+  let fin=finAMin(hf);
+  if(fin<=ini) fin=ini+30; // el fin no puede quedar antes del inicio
   const siNew=timeToSlot(hi);
-  const sfNew=timeToSlot(hf);
-  const newDur=Math.max(1,sfNew-siNew);
-  aDur=newDur; aSi=siNew;
-  document.getElementById('p-dur').value=aDur;
-  const mins=aDur*30;
-  document.getElementById('p-dur-lbl').textContent=mins>=60?(Math.floor(mins/60))+'h'+(mins%60?' '+mins%60+'min':''):mins+' min';
+  // Renglones que ocupa: desde el renglón donde empieza hasta el que contiene el final
+  const sfNew=Math.ceil((fin-5*60)/30);
+  aDur=Math.max(1,sfNew-siNew); aSi=siNew;
+  document.getElementById('p-dur').value=Math.min(aDur,parseInt(document.getElementById('p-dur').max));
+  document.getElementById('p-dur-lbl').textContent=textoDuracion(fin-ini);
+  actualizarLblPanel();
 }
 async function saveCell(){
   if(!akey) return;
@@ -1769,13 +1800,21 @@ async function oDrp(e,destKey,destDi,destSi){
   }
 
   const dk=dragSrc.key;
+  const srcSi=dragSrc.si;
   const prevSrc = (data[dk]!==undefined) ? data[dk] : '__EMPTY__';
   const prevDest = (data[destKey]!==undefined) ? data[destKey] : '__EMPTY__';
   dragSrc=null;
+  // Se conservan los minutos exactos (p. ej. si era 16:45 y se mueve al renglón de 10:30, queda 10:45)
+  let desfase=0, duracion=(src.dur||1)*30;
+  if(src.horaI){
+    desfase=Math.max(0,Math.min(29,horaAMin(src.horaI)-horaAMin(slotToTime(srcSi))));
+    if(src.horaF) duracion=Math.max(1,finAMin(src.horaF)-horaAMin(src.horaI));
+  }
+  const iniNuevo=horaAMin(slotToTime(destSi))+desfase;
   const nuevaEntry={
     ...src,
-    horaI: slotToTime(destSi),
-    horaF: slotToTime(destSi+(src.dur||1))
+    horaI: minAHora(iniNuevo),
+    horaF: minAHora(iniNuevo+duracion)
   };
   await guardar(dk, '__EMPTY__');
   await guardar(destKey, nuevaEntry);
@@ -1789,7 +1828,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-10-19';
+const APP_VERSION='2026-12-22';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
