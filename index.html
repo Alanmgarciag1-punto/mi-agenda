@@ -75,23 +75,23 @@ body{font-family:'Inter',system-ui,sans-serif;background:#111;color:#f0ede8;disp
 .tl-scroll{height:100%;overflow:auto;position:relative;background:#111;-webkit-overflow-scrolling:touch;}
 .tl-head{display:grid;position:sticky;top:0;z-index:10;background:#141414;border-bottom:0.5px solid #262626;min-width:min-content;}
 .tl-head-hora{font-size:10px;color:#555;display:flex;align-items:center;justify-content:center;}
-.tl-head-dia{font-size:11px;font-weight:500;color:#999;text-align:center;padding:6px 2px;border-left:0.5px solid #1e1e1e;white-space:nowrap;}
+.tl-head-dia{font-size:12px;font-weight:500;color:#aaa;text-align:center;padding:8px 2px;border-left:0.5px solid #1e1e1e;white-space:nowrap;}
 .tl-head-dia.hoy{background:#2a1f0a;color:#E0A93E;}
 .tl-body{display:grid;position:relative;min-width:min-content;}
 .tl-horas{position:relative;border-right:0.5px solid #222;background:#111;}
-.tl-hora{position:absolute;right:6px;transform:translateY(-50%);font-size:10px;color:#777;white-space:nowrap;background:#111;padding:0 2px;}
+.tl-hora{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;color:#8a8a8a;white-space:nowrap;background:#111;padding:0 2px;}
 .tl-hora:first-child{transform:none;}
 .tl-col{position:relative;border-left:0.5px solid #1e1e1e;cursor:pointer;
-  background-image:linear-gradient(to bottom,#2c2c2c 1px,transparent 1px),linear-gradient(to bottom,#1b1b1b 1px,transparent 1px);}
-.tl-col.hoy{background-color:#15140f;}
+  background-image:linear-gradient(to bottom,#3a3a3a 1px,transparent 1px),linear-gradient(to bottom,#262626 1px,transparent 1px);}
+.tl-col.hoy{background-color:#1a1710;}
 .tl-col.drag-over{background-color:#1e1a2e;outline:2px dashed #7C6FCD;outline-offset:-2px;}
 .block.tl-block{position:absolute;left:2px;right:3px;width:auto;z-index:2;box-shadow:0 1px 0 #00000055;}
 .block.tl-block.compacto{justify-content:center;padding:1px 5px;}
-.block.tl-block{justify-content:flex-start;gap:2px;}
-.tl-block .block-title{font-size:11px;flex-shrink:0;}
+.block.tl-block{justify-content:flex-start;gap:1px;padding:3px 7px;}
+.tl-block .block-title{font-size:12px;line-height:1.2;flex-shrink:0;}
 .tl-block .block-footer{min-width:0;}
-.tl-block .block-time{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
-.tl-block .block-time{font-size:10px;}
+.tl-block .block-time{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+
 .block.tl-block:hover{transform:none;}
 .tl-ahora{position:absolute;left:0;right:0;height:2px;background:#E24B4A;box-shadow:0 0 8px #E24B4A88;z-index:5;pointer-events:none;}
 .tl-ahora-punto{position:absolute;top:-4px;width:10px;height:10px;border-radius:50%;background:#E24B4A;box-shadow:0 0 8px #E24B4A;}
@@ -1046,7 +1046,7 @@ function htmlBloqueTL(a, di, rowH){
   const alto=Math.max(14, durVisual/30*rowH-2);
   const lbl=e.titulo||e.sub||e.cat||'Actividad';
   const rango=minAHora(a.ini)+' – '+minAHora(a.fin===1440?0:a.fin);
-  const compacto=alto<34;
+  const compacto=alto<27;
   const cat=e.cat||'sincat';
   return `<div class="block tl-block b-${cat}${e.origenPendiente?' from-pendiente':''}${compacto?' compacto':''}" style="top:${top+1}px;height:${alto}px;"
       draggable="true" ondragstart="oDS(event,'${a.key}',${di},${a.si})" ondragend="oDE(event)"
@@ -1203,8 +1203,9 @@ function renderSemana(el){
   setNavTitle(m.getDate()+' '+MESES[m.getMonth()]+' – '+sun.getDate()+' '+MESES[sun.getMonth()], sun.getFullYear());
   const movil=window.innerWidth<600;
   // En computadora el día completo (5:00 a 24:00) cabe en pantalla; en celular cada media hora es más alta
-  const rowH = movil ? 40 : Math.max(18, alturaDisponible(el, 30)/SLOTS.length);
-  el.innerHTML=htmlLineaTiempo(dates,{rowH, encabezado:true, colMin: movil?92:0, horasW: movil?44:52});
+  // Cada media hora con altura suficiente para leer título y horario; el día se recorre desplazándose
+  const rowH = movil ? 40 : 32;
+  el.innerHTML=htmlLineaTiempo(dates,{rowH, encabezado:true, colMin: movil?92:0, horasW: movil?44:56});
   prepararLineaTiempo(el, dates);
 }
 
@@ -1215,7 +1216,7 @@ function renderDia(el){
   const di=(target.getDay()+6)%7;
   setNavTitle(DAYS[di]+', '+target.getDate()+' '+MESES_L[target.getMonth()], target.getFullYear());
   const movil=window.innerWidth<600;
-  const rowH = movil ? 44 : Math.max(18, alturaDisponible(el, 40)/SLOTS.length);
+  const rowH = movil ? 44 : 36;
   el.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;">
     <div style="background:#1a1a1a;color:#f5f0e8;padding:8px 20px;display:flex;gap:20px;align-items:center;flex-shrink:0;">
       <span style="font-size:18px;font-weight:600;">${DAYS[di]}</span>
@@ -1806,7 +1807,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-22e';
+const APP_VERSION='2026-12-22f';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
