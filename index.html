@@ -205,6 +205,14 @@ textarea.pval-desc:focus{border-color:#7C6FCD;}
 .btn-save{background:#f0ede8;color:#111;border-color:#f0ede8;}
 .btn-clear{background:#141414;color:#444;}
 @media(max-width:600px){.panel{width:100%;}.year-grid{grid-template-columns:repeat(2,1fr);}}
+/* Celular: el calendario del mes ocupa todo el ancho aunque los días estén vacíos */
+.month-layout.mobile .month-main{width:100%;}
+.month-layout.mobile .month-grid{grid-template-columns:repeat(7,minmax(0,1fr));}
+/* Celular: el iPhone hace zoom automático al escribir en campos con letra menor a 16px
+   y la pantalla queda agrandada y cortada; con 16px ya no hace zoom */
+@media(max-width:600px){
+  .ptitle,select.pval-select,input.pval-input,textarea.pval-desc,.pend-new input,.loc-input{font-size:16px;}
+}
 
 /* INICIO DE SESIÓN: nada de la agenda se ve hasta confirmar la sesión */
 body:not(.sesion-ok) > :not(#login):not(script){display:none !important;}
@@ -1828,7 +1836,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-22';
+const APP_VERSION='2026-12-22b';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
