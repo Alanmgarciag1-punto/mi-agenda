@@ -19,14 +19,14 @@ body{font-family:'Inter',system-ui,sans-serif;background:#111;color:#f0ede8;disp
    actual. "100dvh" usa solo el alto visible, así solo se desplaza la agenda. */
 
 /* SYNC INDICATOR */
-#sync-status{position:fixed;bottom:10px;right:10px;font-size:11px;padding:4px 10px;border-radius:20px;z-index:200;opacity:0;transition:opacity .3s;}
+#sync-status{position:fixed;bottom:10px;right:10px;font-size:11px;padding:4px 10px;border-radius:20px;z-index:320;opacity:0;transition:opacity .3s;}
 #sync-status.show{opacity:1;}
 #sync-status.ok{background:#162016;color:#8FD44F;}
 #sync-status.err{background:#2a1a1a;color:#FF8FB3;}
 #sync-status.loading{background:#1e1e1e;color:#888;}
 
 /* TOAST DE DESHACER */
-#undo-toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%) translateY(20px);z-index:210;background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:10px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:12px;font-size:12px;color:#f0ede8;box-shadow:0 4px 20px #00000066;opacity:0;visibility:hidden;transition:opacity .2s ease,transform .2s ease;}
+#undo-toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%) translateY(20px);z-index:320;background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:10px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:12px;font-size:12px;color:#f0ede8;box-shadow:0 4px 20px #00000066;opacity:0;visibility:hidden;transition:opacity .2s ease,transform .2s ease;}
 #undo-toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
 #undo-toast button{background:#f0ede8;color:#111;border:none;border-radius:7px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
 #undo-toast button:hover{filter:brightness(0.92);}
@@ -208,6 +208,7 @@ table.cal td.slot.drag-over{background:#1e1a2e!important;outline:2px dashed #7C6
 .estado-btn.sel-completado{background:#162016;border-color:#639922;color:#8FD44F;}
 .estado-btn.sel-pendiente{background:#2a1f0a;border-color:#E0A93E;color:#E0A93E;}
 .estado-btn.sel-progreso{background:#0a1e2a;border-color:#378ADD;color:#6BB8FF;}
+.estado-btn.sel-porhacer{background:#262626;border-color:#8a8a8a;color:#e0ddd6;}
 .estado-btn.sel-cancelado{background:#2a0a0a;border-color:#E24B4A;color:#FF8888;}
 .panel-overlay{display:none;position:fixed;inset:0;background:#00000088;z-index:50;}
 .panel-overlay.open{display:flex;align-items:center;justify-content:center;}
@@ -274,6 +275,47 @@ body.sesion-ok #login{display:none;}
 .login-box button:disabled{opacity:.6;cursor:default;}
 #login-error{font-size:12px;color:#FF8FB3;min-height:16px;}
 #login-cargando{font-size:13px;color:#8a8a8a;}
+
+/* ── Espacio libre para el botón "+" (celular) ── */
+.espacio-fab{height:0;}
+@media(max-width:600px){ .espacio-fab{height:96px;} .month-wrap{padding-bottom:96px;} .hab-movil{padding-bottom:96px !important;} }
+/* ── Hábitos por semana (celular) ── */
+.hab-semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px 0 12px;}
+.hab-dia{background:#161616;border:1px solid #232323;border-radius:10px;padding:6px 0 5px;text-align:center;cursor:pointer;color:#8a8a8a;font-size:11px;line-height:1.35;}
+.hab-dia b{display:block;font-size:15px;font-weight:600;color:#d8d4cc;}
+.hab-dia small{display:block;font-size:9px;color:#666;}
+.hab-dia.hoy b{color:#E0A93E;}
+.hab-dia.sel{background:#7C6FCD;border-color:#7C6FCD;color:#fff;}
+.hab-dia.sel b,.hab-dia.sel small{color:#fff;}
+.hab-grupo{font-size:11px;font-weight:500;margin:12px 0 6px;}
+.hab-fila{display:flex;align-items:center;gap:10px;background:#171717;border:1px solid #222;border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer;}
+.hab-fila .nom{flex:1;font-size:14px;color:#d8d4cc;}
+.hab-puntos{display:flex;gap:3px;}
+.hab-puntos span{width:7px;height:7px;border-radius:50%;background:#2e2e2e;}
+.hab-check{width:26px;height:26px;border-radius:50%;border:1.5px solid #4a4a4a;display:flex;align-items:center;justify-content:center;font-size:14px;color:#111;flex:none;}
+/* ── Repetir ── */
+.rep-btn,.rep-dia{padding:5px 12px;border-radius:20px;border:0.5px solid #333;cursor:pointer;font-size:11px;background:#1a1a1a;color:#888;font-family:'Inter',system-ui,sans-serif;}
+.rep-btn.sel,.rep-dia.sel{background:#7C6FCD;border-color:#7C6FCD;color:#fff;}
+.rep-dia{width:30px;height:30px;padding:0;border-radius:50%;}
+.rep-hasta{display:flex;align-items:center;gap:8px;font-size:12px;color:#888;}
+.rep-marker{font-size:10px;opacity:.8;margin-right:3px;}
+/* ── Ventana de preguntas y repaso ── */
+#modal-fondo{display:none;position:fixed;inset:0;background:#000000aa;z-index:300;align-items:center;justify-content:center;padding:16px;}
+#modal-fondo.open{display:flex;}
+#modal-caja{background:#1a1a1a;border:0.5px solid #2e2e2e;border-radius:14px;width:420px;max-width:100%;max-height:85vh;overflow:auto;padding:18px;color:#f0ede8;font-size:14px;box-shadow:0 8px 40px #00000088;}
+#modal-caja h3{margin:0 0 6px;font-size:16px;font-weight:600;}
+#modal-caja .sub{color:#8a8a8a;font-size:12px;margin-bottom:12px;}
+.modal-botones{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.modal-botones button{padding:11px;border-radius:9px;border:0.5px solid #333;background:#222;color:#f0ede8;font-size:14px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
+.modal-botones button.prim{background:#f0ede8;color:#111;border-color:#f0ede8;font-weight:600;}
+.modal-botones button.sec{background:none;color:#8a8a8a;}
+.rv-item{background:#141414;border:0.5px solid #262626;border-radius:10px;padding:10px;margin-bottom:8px;}
+.rv-item .t{font-size:14px;}
+.rv-item .h{font-size:11px;color:#8a8a8a;}
+.rv-acc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+.rv-acc button{padding:8px 6px;border-radius:7px;border:0.5px solid #333;background:#1e1e1e;color:#ddd;font-size:12px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
+.rv-acc button.ok{border-color:#639922;color:#8FD44F;}
+.repaso-chip{background:#1e1a33;color:#B8AEFF;border:none;border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
 </style>
 </head>
 <body>
@@ -296,6 +338,7 @@ body.sesion-ok #login{display:none;}
   <span id="undo-toast-msg"></span>
   <button onclick="ejecutarDeshacer()">Deshacer</button>
 </div>
+<div id="modal-fondo"><div id="modal-caja"></div></div>
 
 <div class="top-bar">
   <div class="nav-area">
@@ -323,6 +366,7 @@ body.sesion-ok #login{display:none;}
       <div class="leg-item"><span class="leg-dot" style="background:#D4537E"></span>Personal</div>
     </div>
     <button onclick="exportar()" class="png-btn" title="Exportar como imagen">⬇ PNG</button>
+    <button onclick="abrirRepaso()" class="png-btn" title="Revisar lo que quedó sin completar">🌙 Repaso</button>
     <button onclick="descargarRespaldo()" class="png-btn" title="Descargar un respaldo completo de tus datos">⬇ Respaldo</button>
     <button onclick="diagnosticar()" class="png-btn" title="Probar la conexión y el guardado de hábitos">🩺 Diagnóstico</button>
     <button onclick="cerrarSesion()" class="png-btn" title="Cerrar sesión en este dispositivo">Salir</button>
@@ -376,6 +420,12 @@ body.sesion-ok #login{display:none;}
         <span class="horario-arrow">→</span>
         <input type="time" class="pval-input" id="p-hora-f" step="60" onchange="syncDurFromHoras()"/>
       </div>
+    </div>
+    <div class="prow" style="flex-direction:column;gap:8px;">
+      <span class="plbl">Repetir</span>
+      <div id="p-rep-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div id="p-rep-dias" style="display:none;gap:4px;flex-wrap:wrap;"></div>
+      <div id="p-rep-hasta" class="rep-hasta" style="display:none;">Hasta <input type="date" class="pval-input" id="p-rep-fin" style="max-width:170px;"/></div>
     </div>
     <div class="prow" style="flex-direction:column;gap:6px;">
       <span class="plbl">Descripción</span>
@@ -464,6 +514,8 @@ let monthOff = parseInt(localStorage.getItem('agenda_monthOff')||'0'); // offset
 let yearOff = parseInt(localStorage.getItem('agenda_yearOff')||'0'); // offset de AÑO
 let habitosOff = parseInt(localStorage.getItem('agenda_habitosOff')||'0'); // offset de HÁBITOS
 let dayOff = 0; // offset en días para vista Día
+let habSemOff = 0;   // Hábitos en celular: semana que se ve (0 = esta semana)
+let habDiaSel = null; // Hábitos en celular: día seleccionado (prefijo y-m-d)
 let data = {};
 let locs = ['León, Gto.','León, Gto.','León, Gto.','León, Gto.','León, Gto.','León, Gto.','León, Gto.'];
 let habitosData = {};
@@ -607,6 +659,7 @@ async function cargarDatos(){
     showSync('⚠ No se pudo cargar: '+fallos.join(', ')+' (se muestra lo guardado en este dispositivo)','err');
   } else {
     showSync('✓ Sincronizado','ok');
+    setTimeout(revisarAvisos, 1500);
   }
   marcarBotonVista();
   render();
@@ -645,6 +698,61 @@ async function guardar(key, entry){
     localStorage.setItem('agenda_data', JSON.stringify(data));
     showSync('⚠ Guardado local','err');
   }
+}
+
+// ── SUPABASE: GUARDAR VARIAS ACTIVIDADES DE UNA VEZ ───────
+// cambios = {llave: actividad | '__EMPTY__'}. Se manda todo en una sola petición
+// (sirve para las actividades que se repiten, que pueden ser decenas).
+async function guardarVarios(cambios){
+  const ups=[], dels=[];
+  Object.keys(cambios).forEach(k=>{
+    const v=cambios[k];
+    if(v==='__EMPTY__'||v===null||v===undefined){ delete data[k]; dels.push(k); }
+    else { data[k]=v; ups.push({key:k, entry:v}); }
+  });
+  programarCache();
+  try{
+    for(let i=0;i<ups.length;i+=500){
+      const {error}=await sb.from('agenda').upsert(ups.slice(i,i+500),{onConflict:'key'});
+      if(error) throw error;
+    }
+    for(let i=0;i<dels.length;i+=200){
+      const {error}=await sb.from('agenda').delete().in('key',dels.slice(i,i+200));
+      if(error) throw error;
+    }
+    showSync('✓ Guardado','ok');
+  }catch(e){
+    console.error('Error guardando varias actividades:', e);
+    localStorage.setItem('agenda_data', JSON.stringify(data));
+    showSync('⚠ Guardado local','err');
+  }
+}
+
+// ── VENTANA DE PREGUNTAS ──────────────────────────────────
+// preguntar(título, texto, [{v, t, prim}]) → devuelve el valor elegido, o null si se cancela.
+let _modalResolver=null;
+function abrirModal(html){
+  document.getElementById('modal-caja').innerHTML=html;
+  document.getElementById('modal-fondo').classList.add('open');
+}
+function modalAbierto(){ return document.getElementById('modal-fondo').classList.contains('open'); }
+function cerrarModal(valor){
+  document.getElementById('modal-fondo').classList.remove('open');
+  document.getElementById('modal-caja').innerHTML='';
+  const r=_modalResolver; _modalResolver=null;
+  if(r) r(valor===undefined?null:valor);
+}
+function preguntar(titulo, texto, opciones, conCancelar){
+  if(_modalResolver) cerrarModal(null);
+  return new Promise(res=>{
+    _modalResolver=res;
+    window._modalOpciones=opciones;
+    abrirModal(`<h3>${escapeHtml(titulo)}</h3>${texto?`<div class="sub">${escapeHtml(texto)}</div>`:''}
+      <div class="modal-botones">
+        ${opciones.map((o,i)=>`<button type="button" class="${o.prim?'prim':''}" onclick="cerrarModal(window._modalOpciones[${i}].v)">${escapeHtml(o.t)}</button>`).join('')}
+        ${conCancelar===false?'':'<button type="button" class="sec" onclick="cerrarModal(null)">Cancelar</button>'}
+      </div>`);
+  });
 }
 
 // ── SUPABASE: GUARDAR LOCS ────────────────────────────────
@@ -754,10 +862,12 @@ async function agregarPendiente(texto){
     localStorage.setItem('agenda_pendientes', JSON.stringify(pendientes));
     showSync('✓ Guardado','ok');
     render();
+    return row;
   } catch(e){
     console.error('Error agregando pendiente:', e);
     localStorage.setItem('agenda_pendientes', JSON.stringify(pendientes));
     showSync('⚠ Guardado local','err');
+    return optimista;
   }
 }
 function agregarPendienteDesdeInput(){
@@ -947,6 +1057,7 @@ function bloqueQueCubre(d, dow, si){
 function setView(v){
   view=v;
   if(v==='hoy') dayOff=0; // el botón "Hoy" siempre regresa al día de hoy
+  if(v==='habitos'){ habSemOff=0; habDiaSel=null; } // Hábitos abre en la semana actual
   localStorage.setItem('agenda_view', v);
   document.querySelectorAll('.vbtn').forEach(b=>b.classList.toggle('active',b.textContent===({semana:'Semana',mes:'Mes','año':'Año',habitos:'Hábitos',hoy:'Hoy'}[v])));
   render();
@@ -955,7 +1066,7 @@ function navPrev(){
   if(view==='hoy'||view==='dia'){ dayOff--; }
   else if(view==='mes'){ monthOff--; localStorage.setItem('agenda_monthOff',monthOff); }
   else if(view==='año'){ yearOff--; localStorage.setItem('agenda_yearOff',yearOff); }
-  else if(view==='habitos'){ habitosOff--; localStorage.setItem('agenda_habitosOff',habitosOff); }
+  else if(view==='habitos'){ if(window.innerWidth<600){ habSemOff--; } else { habitosOff--; localStorage.setItem('agenda_habitosOff',habitosOff); } }
   else { off--; localStorage.setItem('agenda_off',off); }
   render();
 }
@@ -963,7 +1074,7 @@ function navNext(){
   if(view==='hoy'||view==='dia'){ dayOff++; }
   else if(view==='mes'){ monthOff++; localStorage.setItem('agenda_monthOff',monthOff); }
   else if(view==='año'){ yearOff++; localStorage.setItem('agenda_yearOff',yearOff); }
-  else if(view==='habitos'){ habitosOff++; localStorage.setItem('agenda_habitosOff',habitosOff); }
+  else if(view==='habitos'){ if(window.innerWidth<600){ habSemOff++; } else { habitosOff++; localStorage.setItem('agenda_habitosOff',habitosOff); } }
   else { off++; localStorage.setItem('agenda_off',off); }
   render();
 }
@@ -981,10 +1092,13 @@ function render(){
 }
 
 // ── BLOQUES ───────────────────────────────────────────────
+// Estados: "Por hacer" (vacío), "Completado" y "Cancelado".
+// Los estados anteriores "Pendiente" y "En progreso" se leen como "Por hacer".
+function normEstado(v){ return (v==='completado'||v==='cancelado')?v:''; }
 function statusBadge(e){
-  if(!e || !e.estado) return '';
-  const map = {completado:'badge-completado',pendiente:'badge-pendiente',progreso:'badge-progreso',cancelado:'badge-cancelado'};
-  const labels = {completado:'✓',pendiente:'·',progreso:'→',cancelado:'×'};
+  if(!e || !normEstado(e.estado)) return '';
+  const map = {completado:'badge-completado',cancelado:'badge-cancelado'};
+  const labels = {completado:'✓',cancelado:'×'};
   const cls = map[e.estado] || '';
   return cls ? `<span class="block-badge ${cls}">${labels[e.estado]||''}</span>` : '';
 }
@@ -992,7 +1106,8 @@ function blockTime(e){
   return e && e.horaI ? `<span class="block-time">${e.horaI}</span>` : '';
 }
 function pendienteMarker(e){
-  return e && e.origenPendiente ? '<span class="pend-marker" title="Este bloque vino de un pendiente">📌</span>' : '';
+  return (e && e.serie ? '<span class="rep-marker" title="Se repite">↻</span>' : '')
+       + (e && e.origenPendiente ? '<span class="pend-marker" title="Este bloque vino de un pendiente">📌</span>' : '');
 }
 function blockHtml(e, key, di, si, extra){
   const lbl = e.titulo||e.sub||e.cat;
@@ -1093,7 +1208,7 @@ function htmlLineaTiempo(fechas, opts){
     actividadesDelDia(pref).forEach(a=>{ html+=htmlBloqueTL(a, di, rowH); });
     html+=`</div>`;
   });
-  html+=`</div></div>`;
+  html+=`</div><div class="espacio-fab"></div></div>`;
   return html;
 }
 
@@ -1390,6 +1505,7 @@ function renderHoy(el){
     <span style="background:#2a1a1a;color:#FF8888;border-radius:20px;padding:3px 10px;font-size:11px;">${pendientesCount} por hacer</span>
     <span style="background:#1e1e1e;color:#f0ede8;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;">${pct}%</span>
     ${esHoy?'<span style="background:#2a1f0a;color:#E0A93E;border-radius:20px;padding:3px 10px;font-size:11px;">Hoy</span>':''}
+    ${(()=>{ const n=actividadesParaRepaso().length; return n?`<button class="repaso-chip" onclick="abrirRepaso()">🌙 Repaso (${n})</button>`:''; })()}
   </div>`;
 
   if(isMobile){
@@ -1453,7 +1569,74 @@ function isCurrentSlot(si){
 
 
 
+// ── HÁBITOS EN CELULAR: UNA SEMANA, CON HOY MARCADO ──────
+// En lugar de la tabla del mes (muy ancha para el celular), se ve la semana actual:
+// arriba los 7 días (toca uno para elegirlo) y abajo cada hábito con su casilla para ese día.
+const HAB_GRUPOS = [
+  {cat:'tri',  label:'Triatlón',     color:'#7C6FCD', text:'#B8AEFF', fill:'#1e1a2e', ids:['pe','se','fu']},
+  {cat:'sup',  label:'Suplementos',  color:'#9a9a9a', text:'#c0c0c0', fill:'#1e1e1e', ids:['cr','ca','e','p']},
+  {cat:'alim', label:'Alimentación', color:'#639922', text:'#8FD44F', fill:'#162016', ids:['a','c1','co','c2','ce']},
+  {cat:'per',  label:'Personal',     color:'#D4537E', text:'#FF8FB3', fill:'#1e1228', ids:['l']}
+];
+function habMarcado(pref, id){ return !!(habitosData[pref] && habitosData[pref][id]); }
+function selHabDia(pref){ habDiaSel=pref; render(); }
+function renderHabitosMovil(el){
+  const lunes=new Date(); lunes.setHours(0,0,0,0);
+  lunes.setDate(lunes.getDate()-((lunes.getDay()+6)%7)+habSemOff*7);
+  const dias=Array.from({length:7},(_,i)=>{ const d=new Date(lunes); d.setDate(d.getDate()+i); return d; });
+  const prefs=dias.map(prefijoFecha);
+  const hoyPref=prefijoFecha(new Date());
+  if(!habDiaSel || !prefs.includes(habDiaSel)) habDiaSel = prefs.includes(hoyPref) ? hoyPref : prefs[0];
+  const dom=dias[6];
+  setNavTitle(lunes.getDate()+' '+MESES[lunes.getMonth()]+' – '+dom.getDate()+' '+MESES[dom.getMonth()], dom.getFullYear());
+  const totalHab=HABITOS_DEF.length;
+
+  let html='<div class="hab-movil" style="overflow:auto;height:100%;padding:12px 14px;">';
+  // Avance de la semana por grupo
+  html+='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px;">';
+  HAB_GRUPOS.forEach(g=>{
+    let hechos=0, total=0;
+    prefs.forEach(p=>g.ids.forEach(id=>{ total++; if(habMarcado(p,id)) hechos++; }));
+    const pct=total?Math.round(hechos/total*100):0;
+    html+=`<div style="background:${g.fill};border-radius:8px;padding:8px 8px 7px;">
+      <div style="font-size:9px;color:${g.text};font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${g.label}</div>
+      <div style="font-size:17px;font-weight:600;color:${g.text};">${pct}%</div>
+      <div style="height:3px;background:#2a2a2a;border-radius:2px;margin-top:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${g.color};"></div></div>
+    </div>`;
+  });
+  html+='</div>';
+  // Los 7 días de la semana
+  html+='<div class="hab-semana">';
+  dias.forEach((d,i)=>{
+    const p=prefs[i];
+    const hechos=HABITOS_DEF.filter(h=>habMarcado(p,h.id)).length;
+    html+=`<div class="hab-dia${p===hoyPref?' hoy':''}${p===habDiaSel?' sel':''}" onclick="selHabDia('${p}')">
+      ${DAYS_MIN[i]}<b>${d.getDate()}</b><small>${hechos}/${totalHab}</small></div>`;
+  });
+  html+='</div>';
+  const dSel=fechaDePrefijo(habDiaSel), diSel=(dSel.getDay()+6)%7;
+  html+=`<div style="font-size:12px;color:#8a8a8a;">${habDiaSel===hoyPref?'Hoy, ':''}${DAYS[diSel].toLowerCase()} ${dSel.getDate()} · toca un hábito para marcarlo</div>`;
+  // Hábitos del día elegido, con los puntos de la semana
+  HAB_GRUPOS.forEach(g=>{
+    html+=`<div class="hab-grupo" style="color:${g.text};">${g.label}</div>`;
+    g.ids.forEach(id=>{
+      const h=HABITOS_DEF.find(x=>x.id===id); if(!h) return;
+      const marcado=habMarcado(habDiaSel,id);
+      const puntos=prefs.map(p=>`<span style="${habMarcado(p,id)?'background:'+g.color+';':''}${p===habDiaSel?'outline:1px solid #8a8a8a;outline-offset:1px;':''}"></span>`).join('');
+      html+=`<div class="hab-fila" onclick="toggleHabito('${habDiaSel}','${id}')" style="${marcado?'background:'+g.fill+';border-color:'+g.color+'55;':''}">
+        <span class="nom">${h.label}</span>
+        <span class="hab-puntos">${puntos}</span>
+        <span class="hab-check" style="${marcado?'background:'+g.color+';border-color:'+g.color+';':''}">${marcado?'✓':''}</span>
+      </div>`;
+    });
+  });
+  html+='<p style="font-size:11px;color:#666;margin-top:12px;">Los puntos muestran la semana (lunes a domingo). Con las flechas ← → cambias de semana.</p>';
+  html+='</div>';
+  el.innerHTML=html;
+}
+
 function renderHabitos(el){
+  if(window.innerWidth<600){ renderHabitosMovil(el); return; }
   const today=new Date();
   const mo=(today.getMonth()+habitosOff+120)%12;
   const yrAdj=today.getFullYear()+Math.floor((today.getMonth()+habitosOff)/12);
@@ -1545,6 +1728,65 @@ const CAT_BADGE_STYLES = {
   break:'background:#378ADD;color:#fff;',
   shitoushui:'background:#C15F2C;color:#fff;'
 };
+// ── REPETIR ───────────────────────────────────────────────
+// Una actividad que se repite se guarda como copias normales en cada día elegido
+// (hasta una fecha), todas con el mismo número de "serie" para poder cambiarlas o borrarlas juntas.
+let aRep={tipo:'no', dias:[], hasta:''};
+const REP_TIPOS=[['no','No'],['diario','Diario'],['lv','Lun–Vie'],['dias','Elegir días']];
+function fechaISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fechaDeISO(t){ const [y,m,d]=t.split('-').map(Number); return new Date(y,m-1,d); }
+function fechaBasePanel(){ return akey ? fechaDePrefijo(akey.split('_')[0]) : new Date(); }
+function renderRep(){
+  document.getElementById('p-rep-btns').innerHTML=REP_TIPOS.map(([v,t])=>
+    `<button type="button" class="rep-btn${aRep.tipo===v?' sel':''}" onclick="selRep('${v}')">${t}</button>`).join('');
+  const dEl=document.getElementById('p-rep-dias');
+  dEl.style.display = aRep.tipo==='dias' ? 'flex' : 'none';
+  dEl.innerHTML=DAYS_MIN.map((t,i)=>`<button type="button" class="rep-dia${aRep.dias.includes(i)?' sel':''}" onclick="toggleRepDia(${i})">${t}</button>`).join('');
+  document.getElementById('p-rep-hasta').style.display = aRep.tipo==='no' ? 'none' : 'flex';
+  const fin=document.getElementById('p-rep-fin');
+  fin.value=aRep.hasta||'';
+  fin.min=fechaISO(fechaBasePanel());
+  fin.onchange=()=>{ aRep.hasta=fin.value; };
+}
+function selRep(v){
+  aRep.tipo=v;
+  if(v==='dias' && !aRep.dias.length) aRep.dias=[(fechaBasePanel().getDay()+6)%7];
+  if(v!=='no' && !aRep.hasta){ const d=fechaBasePanel(); d.setMonth(d.getMonth()+3); aRep.hasta=fechaISO(d); }
+  renderRep();
+}
+function toggleRepDia(i){
+  aRep.dias = aRep.dias.includes(i) ? aRep.dias.filter(x=>x!==i) : [...aRep.dias,i].sort();
+  renderRep();
+}
+// Días (prefijos y-m-d) posteriores a desdePref en los que toca repetir, hasta rep.hasta
+function fechasDeSerie(desdePref, rep){
+  const res=[]; if(!rep||rep.tipo==='no'||!rep.hasta) return res;
+  const d=fechaDePrefijo(desdePref), fin=fechaDeISO(rep.hasta);
+  for(let i=0;i<400;i++){
+    d.setDate(d.getDate()+1);
+    if(d>fin) break;
+    const dow=(d.getDay()+6)%7;
+    if(rep.tipo==='diario' || (rep.tipo==='lv'&&dow<5) || (rep.tipo==='dias'&&(rep.dias||[]).includes(dow))) res.push(prefijoFecha(d));
+  }
+  return res;
+}
+// Llaves de las copias de una serie que van DESPUÉS de desdePref
+function clavesFuturasDeSerie(serie, desdePref){
+  const base=fechaDePrefijo(desdePref).getTime();
+  return Object.keys(data).filter(k=>{
+    const e=data[k];
+    return e && e!=='__EMPTY__' && e.serie===serie && fechaDePrefijo(k.split('_')[0]).getTime()>base;
+  });
+}
+function mismaRep(a,b){
+  a=a||{tipo:'no'}; b=b||{tipo:'no'};
+  return a.tipo===b.tipo && (a.tipo==='no' || (a.hasta===b.hasta && JSON.stringify(a.dias||[])===JSON.stringify(b.dias||[])));
+}
+// ¿Se cambió algo más que el estado? (marcar completado no pregunta "solo esta o todas")
+function huboCambioReal(antes, despues, repNueva){
+  return ['titulo','cat','sub','desc','horaI','horaF'].some(c=>(antes[c]||'')!==(despues[c]||'')) || !mismaRep(antes.rep, repNueva);
+}
+
 function openPanel(key,lbl,di,si){
   akey=key; aSi=si; aSiOriginal=si;
   if(aPendienteOrigenId===undefined) aPendienteOrigenId=null;
@@ -1559,7 +1801,7 @@ function openPanel(key,lbl,di,si){
   document.getElementById('panel-lbl').textContent=lbl; // se corrige abajo con el horario real del evento
   document.getElementById('panel-titulo-display').textContent=titulo||'Nuevo bloque';
   document.getElementById('p-titulo').value=titulo;
-  document.getElementById('p-estado').value=e&&e.estado?e.estado:'';
+  document.getElementById('p-estado').value=normEstado(e&&e.estado);
   
   document.getElementById('p-desc').value=e&&e.desc?e.desc:'';
   document.getElementById('p-dur').value=aDur;
@@ -1574,6 +1816,8 @@ function openPanel(key,lbl,di,si){
     badge.style.display='inline-block';
   } else { badge.style.display='none'; }
   updDur(); updCatBtns(); renderSubs(); renderEstadoBtns(e&&e.estado?e.estado:'');
+  aRep = e&&e.rep ? {tipo:e.rep.tipo, dias:[...(e.rep.dias||[])], hasta:e.rep.hasta||''} : {tipo:'no',dias:[],hasta:''};
+  renderRep();
   // updDur() recalcula el fin con la barra de duración; si el evento ya tenía hora de fin exacta, se restaura
   if(e&&e.horaI&&e.horaF){ document.getElementById('p-hora-f').value=e.horaF; syncDurFromHoras(); }
   actualizarLblPanel();
@@ -1582,18 +1826,18 @@ function openPanel(key,lbl,di,si){
   setTimeout(()=>document.getElementById('p-titulo').focus(),200);
 }
 function renderEstadoBtns(estadoActual){
+  estadoActual=normEstado(estadoActual);
   const estados=[
-    {val:'',label:'Sin estado'},
-    {val:'pendiente',label:'Pendiente'},
-    {val:'progreso',label:'En progreso'},
-    {val:'completado',label:'✓ Completado'},
-    {val:'cancelado',label:'Cancelado'}
+    {val:'',label:'Por hacer',cls:'porhacer'},
+    {val:'completado',label:'✓ Completado',cls:'completado'},
+    {val:'cancelado',label:'✕ Cancelado',cls:'cancelado'}
   ];
   document.getElementById('p-estado-btns').innerHTML=estados.map(s=>
-    `<button class="estado-btn${estadoActual===s.val?' sel-'+s.val:''}" onclick="selEstado('${s.val}')">${s.label}</button>`
+    `<button type="button" class="estado-btn${estadoActual===s.val?' sel-'+s.cls:''}" onclick="selEstado('${s.val}')">${s.label}</button>`
   ).join('');
 }
 function selEstado(val){
+  val=normEstado(val);
   document.getElementById('p-estado').value=val;
   renderEstadoBtns(val);
 }
@@ -1701,7 +1945,39 @@ async function saveCell(){
   const propiaKey = (!esNuevoDesdePendiente && data[akey] && data[akey]!=='__EMPTY__') ? akey : null;
   const newKey=prefijo+'_'+newSi;
 
+  // ── Repetir ──
+  const repNueva={tipo:aRep.tipo, dias:[...aRep.dias], hasta:aRep.hasta};
+  if(repNueva.tipo!=='no'){
+    if(repNueva.tipo==='dias' && !repNueva.dias.length){ alert('Elige al menos un día para repetir.'); return; }
+    if(!repNueva.hasta){ alert('Elige hasta qué fecha se repite.'); return; }
+    const base=fechaDePrefijo(prefijo), fin=fechaDeISO(repNueva.hasta);
+    if(fin<=base){ alert('La fecha "Hasta" debe ser después del día de esta actividad.'); return; }
+    const tope=new Date(base); tope.setFullYear(tope.getFullYear()+1);
+    if(fin>tope){ repNueva.hasta=fechaISO(tope); alert('Se repetirá como máximo un año: hasta el '+tope.getDate()+' '+MESES[tope.getMonth()]+' '+tope.getFullYear()+'.'); }
+  }
+  const eOrig = propiaKey ? data[propiaKey] : null;
+  const serieOrig = eOrig && eOrig.serie ? eOrig.serie : null;
+  let alcance='solo';
+  if(serieOrig){
+    if(huboCambioReal(eOrig, entry, repNueva)){
+      const r=await preguntar('Esta actividad se repite','¿A cuáles quieres aplicar los cambios?',
+        [{v:'sig',t:'Esta y las siguientes',prim:true},{v:'solo',t:'Solo esta'}]);
+      if(!r) return;
+      alcance=r;
+      if(alcance==='solo'){ /* se separa de la serie: queda como actividad suelta */ }
+    } else {
+      entry.serie=serieOrig; entry.rep=eOrig.rep; // solo cambió el estado: sigue en la serie
+    }
+  }
+  let generarSerie=false;
+  if((!serieOrig || alcance==='sig') && repNueva.tipo!=='no'){
+    entry.serie = serieOrig || ('s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    entry.rep = repNueva;
+    generarSerie=true;
+  }
+
   // Sin actividades encimadas: se revisa minuto a minuto contra las demás actividades del día
+  const futurasABorrar = (serieOrig && alcance==='sig') ? clavesFuturasDeSerie(serieOrig, prefijo) : [];
   const choques=actividadesQueChocan(prefijo, ini, fin, propiaKey);
   if(choques.length){
     const nombres=choques.map(c=>'"'+(c.e.titulo||c.e.sub||c.e.cat)+'" ('+minAHora(c.ini)+'–'+minAHora(c.fin)+')').join(', ');
@@ -1710,19 +1986,38 @@ async function saveCell(){
   const previos={};
   const anotar=k=>{ if(!(k in previos)) previos[k]=(data[k]!==undefined)?data[k]:'__EMPTY__'; };
   choques.forEach(c=>anotar(c.key)); anotar(newKey); if(propiaKey) anotar(propiaKey);
+  futurasABorrar.forEach(anotar);
   const textoPendienteOriginal = esNuevoDesdePendiente ? pendModoColocacionTextoRespaldo(aPendienteOrigenId) : null;
 
-  for(const c of choques) await guardar(c.key,'__EMPTY__');
-  if(propiaKey && propiaKey!==newKey) await guardar(propiaKey,'__EMPTY__');
-  await guardar(newKey, entry);
+  const cambios={};
+  choques.forEach(c=>{ cambios[c.key]='__EMPTY__'; });
+  futurasABorrar.forEach(k=>{ cambios[k]='__EMPTY__'; });
+  if(propiaKey && propiaKey!==newKey) cambios[propiaKey]='__EMPTY__';
+  cambios[newKey]=entry;
+  await guardarVarios(cambios);
   await sincronizarHabitoDesdeBloque(newKey, entry);
 
+  // Copias en los días siguientes (se omiten los días donde ese horario ya está ocupado)
+  let copias=0, omitidas=[];
+  if(generarSerie){
+    const cambiosSerie={};
+    fechasDeSerie(prefijo, entry.rep).forEach(p=>{
+      if(actividadesQueChocan(p, ini, fin, null).length){ const d=fechaDePrefijo(p); omitidas.push(d.getDate()+' '+MESES[d.getMonth()]); return; }
+      const k=p+'_'+newSi;
+      anotar(k);
+      cambiosSerie[k]={...entry, estado:'', origenPendiente:false};
+      copias++;
+    });
+    if(copias) await guardarVarios(cambiosSerie);
+  }
+
   const etiqueta = esNuevoDesdePendiente ? 'Pendiente agendado' : (propiaKey && propiaKey!==newKey ? 'Actividad movida' : (propiaKey ? 'Actividad editada' : 'Actividad agregada'));
-  registrarDeshacer(etiqueta, async ()=>{
-    for(const k of Object.keys(previos)) await guardar(k, previos[k]);
+  registrarDeshacer(copias ? etiqueta+' (y '+copias+' repeticiones)' : etiqueta, async ()=>{
+    await guardarVarios(previos);
     if(textoPendienteOriginal) await agregarPendiente(textoPendienteOriginal);
     render();
   });
+  if(omitidas.length) setTimeout(()=>alert('Se repitió en '+copias+' día(s). No se agregó en '+omitidas.length+' día(s) porque ese horario ya estaba ocupado: '+omitidas.slice(0,10).join(', ')+(omitidas.length>10?'…':'')),300);
   if(ajustada) setTimeout(()=>showSync('Se ajustó a '+horaI+'–'+horaF+' (mínimo 30 min)','ok'),1500);
   // Si este bloque se creó a partir de un pendiente, lo eliminamos de la lista de pendientes
   if(aPendienteOrigenId){
@@ -1748,12 +2043,26 @@ async function clrCell(){
   if(akey){
     const keySnapshot=akey;
     const prev = (data[keySnapshot]!==undefined) ? data[keySnapshot] : '__EMPTY__';
-    await guardar(keySnapshot, '__EMPTY__');
-    if(prev!=='__EMPTY__'){
-      registrarDeshacer('Actividad borrada', async ()=>{
-        await guardar(keySnapshot, prev);
-        render();
+    if(prev!=='__EMPTY__' && prev.serie){
+      // Actividad que se repite: borrar solo esta o también las siguientes
+      const r=await preguntar('Esta actividad se repite','¿Cuáles quieres borrar?',
+        [{v:'solo',t:'Solo esta'},{v:'sig',t:'Esta y las siguientes',prim:true}]);
+      if(!r) return;
+      const llaves=[keySnapshot, ...(r==='sig'?clavesFuturasDeSerie(prev.serie, keySnapshot.split('_')[0]):[])];
+      const previos={}, cambios={};
+      llaves.forEach(k=>{ previos[k]=data[k]; cambios[k]='__EMPTY__'; });
+      await guardarVarios(cambios);
+      registrarDeshacer(llaves.length>1?llaves.length+' actividades borradas':'Actividad borrada', async ()=>{
+        await guardarVarios(previos); render();
       });
+    } else {
+      await guardar(keySnapshot, '__EMPTY__');
+      if(prev!=='__EMPTY__'){
+        registrarDeshacer('Actividad borrada', async ()=>{
+          await guardar(keySnapshot, prev);
+          render();
+        });
+      }
     }
   }
   aPendienteOrigenId=null;
@@ -1810,7 +2119,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-23';
+const APP_VERSION='2026-12-23b';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
@@ -1873,6 +2182,7 @@ function descargarRespaldo(){
   link.href=url;
   link.click();
   URL.revokeObjectURL(url);
+  try{ localStorage.setItem('agenda_ultimo_respaldo', new Date().toISOString()); }catch(e){}
   showSync('✓ Respaldo descargado','ok');
 }
 
@@ -1920,9 +2230,169 @@ function exportar(){
   }
 }
 
+// ── REPASO DEL DÍA ────────────────────────────────────────
+// Muestra las actividades que ya terminaron y siguen "Por hacer", para cerrarlas:
+// ✓ Sí lo hice · → Mañana/Hoy · 📌 A pendientes · ✕ Descartar (queda como cancelada).
+// Aparece solo: cada noche a la hora elegida (21:30 por omisión) y, si quedó algo
+// de días anteriores, la primera vez que se abre la agenda al día siguiente.
+const REPASO_HORA_DEF='21:30';
+function repasoHora(){ return localStorage.getItem('agenda_repaso_hora')||REPASO_HORA_DEF; }
+function repasoDesde(){
+  // Solo cuenta desde el día en que se estrenó el repaso (para no traer semanas viejas)
+  let d=localStorage.getItem('agenda_repaso_desde');
+  if(!d){ d=prefijoFecha(new Date()); try{ localStorage.setItem('agenda_repaso_desde', d); }catch(e){} }
+  return d;
+}
+function sinCerrar(e){ return !normEstado(e.estado); }
+function actividadesParaRepaso(){
+  const ahora=new Date(), minAhora=ahora.getHours()*60+ahora.getMinutes();
+  const hoyT=fechaDePrefijo(prefijoFecha(ahora)).getTime();
+  const desdeT=fechaDePrefijo(repasoDesde()).getTime();
+  const lista=[];
+  Object.keys(data).forEach(k=>{
+    const e=data[k];
+    if(!e || e==='__EMPTY__' || !sinCerrar(e)) return;
+    const pref=k.split('_')[0], t=fechaDePrefijo(pref).getTime();
+    if(isNaN(t) || t<desdeT || t>hoyT) return;
+    const iv=intervaloDe(k,e);
+    if(t===hoyT && iv.fin>minAhora) return; // todavía no termina
+    lista.push({key:k, e, pref, t, ini:iv.ini, fin:iv.fin});
+  });
+  return lista.sort((a,b)=>a.t-b.t || a.ini-b.ini);
+}
+let _repasoResolver=null;
+function abrirRepaso(){
+  cerrarMenu();
+  if(_modalResolver) cerrarModal(null);
+  return new Promise(res=>{ _modalResolver=res; pintarRepaso(); document.getElementById('modal-fondo').classList.add('open'); });
+}
+function pintarRepaso(){
+  const lista=actividadesParaRepaso();
+  const hoyT=fechaDePrefijo(prefijoFecha(new Date())).getTime();
+  let html=`<h3>🌙 Repaso del día</h3>`;
+  if(!lista.length){
+    html+=`<div class="sub" style="margin:10px 0 4px;color:#8FD44F;">✓ Todo cerrado. No quedó nada pendiente.</div>`;
+  } else {
+    html+=`<div class="sub">${lista.length} sin completar · márcala, muévela o descártala</div>`;
+    let diaPrevio=null;
+    lista.forEach(a=>{
+      const d=fechaDePrefijo(a.pref), di=(d.getDay()+6)%7;
+      if(a.pref!==diaPrevio){
+        html+=`<div style="font-size:11px;color:#8a8a8a;margin:10px 0 6px;">${a.t===hoyT?'Hoy':DAYS[di]+' '+d.getDate()+' '+MESES[d.getMonth()]}</div>`;
+        diaPrevio=a.pref;
+      }
+      const titulo=a.e.titulo||a.e.sub||CAT_LABELS[a.e.cat]||'Actividad';
+      html+=`<div class="rv-item">
+        <div class="t">${escapeHtml(titulo)}</div>
+        <div class="h">${minAHora(a.ini)} – ${minAHora(a.fin===1440?0:a.fin)}${a.e.cat&&CAT_LABELS[a.e.cat]?' · '+CAT_LABELS[a.e.cat]:''}</div>
+        <div class="rv-acc">
+          <button class="ok" onclick="rvHecho('${a.key}')">✓ Sí lo hice</button>
+          <button onclick="rvMover('${a.key}')">→ ${a.t<hoyT?'Hoy':'Mañana'}</button>
+          <button onclick="rvPendientes('${a.key}')">📌 A pendientes</button>
+          <button onclick="rvDescartar('${a.key}')">✕ Descartar</button>
+        </div>
+      </div>`;
+    });
+  }
+  html+=`<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#8a8a8a;margin-top:12px;">
+      Repaso automático cada noche a las
+      <input type="time" class="pval-input" value="${repasoHora()}" style="max-width:120px;" onchange="if(this.value){localStorage.setItem('agenda_repaso_hora',this.value);showSync('✓ Repaso a las '+this.value,'ok');}"/>
+    </div>
+    <div class="modal-botones"><button type="button" class="prim" onclick="cerrarModal('cerrado')">Cerrar</button></div>`;
+  document.getElementById('modal-caja').innerHTML=html;
+}
+async function rvCambiarEstado(key, estado, etiqueta){
+  const prev=data[key]; if(!prev||prev==='__EMPTY__') return;
+  const nuevo={...prev, estado};
+  await guardar(key, nuevo);
+  await sincronizarHabitoDesdeBloque(key, nuevo);
+  registrarDeshacer(etiqueta, async ()=>{ await guardar(key, prev); await sincronizarHabitoDesdeBloque(key, prev); render(); if(modalAbierto()&&_modalResolver) pintarRepaso(); });
+  render(); if(modalAbierto()) pintarRepaso();
+}
+function rvHecho(key){ return rvCambiarEstado(key,'completado','Marcada como hecha'); }
+function rvDescartar(key){ return rvCambiarEstado(key,'cancelado','Descartada'); }
+async function rvPendientes(key){
+  const prev=data[key]; if(!prev||prev==='__EMPTY__') return;
+  const texto=prev.titulo||prev.sub||CAT_LABELS[prev.cat]||'Actividad';
+  await guardar(key,'__EMPTY__');
+  const p=await agregarPendiente(texto);
+  registrarDeshacer('Enviada a pendientes', async ()=>{
+    if(p) await borrarPendiente(p.id,{silencioso:true});
+    await guardar(key, prev); render(); if(modalAbierto()&&_modalResolver) pintarRepaso();
+  });
+  render(); if(modalAbierto()) pintarRepaso();
+}
+// Mueve la actividad al día siguiente (o a hoy, si era de un día anterior), al mismo horario
+// o al primer hueco libre después; nunca a una hora que ya pasó.
+async function rvMover(key){
+  const prev=data[key]; if(!prev||prev==='__EMPTY__') return;
+  const iv=intervaloDe(key, prev), dur=Math.max(DURACION_MIN, iv.fin-iv.ini);
+  const hoy=new Date(); hoy.setHours(0,0,0,0);
+  const diaAct=fechaDePrefijo(key.split('_')[0]);
+  const destino = diaAct<hoy ? new Date(hoy) : new Date(diaAct.getFullYear(), diaAct.getMonth(), diaAct.getDate()+1);
+  let ini=iv.ini;
+  if(destino.getTime()===hoy.getTime()){
+    const n=new Date();
+    ini=Math.max(ini, Math.ceil((n.getHours()*60+n.getMinutes())/30)*30);
+  }
+  const dPref=prefijoFecha(destino);
+  let vueltas=0;
+  while(vueltas++<80){
+    const c=actividadesQueChocan(dPref, ini, ini+dur, null)[0];
+    if(!c) break;
+    ini=c.fin;
+  }
+  if(ini<INICIO_DIA) ini=INICIO_DIA;
+  if(ini+dur>FIN_DIA){ alert('Ese día ya no tiene un horario libre de esa duración. Muévela desde el panel o mándala a pendientes.'); return; }
+  const si=timeToSlot(minAHora(ini));
+  const nk=dPref+'_'+si;
+  const nuevo={...prev, estado:'', horaI:minAHora(ini), horaF:minAHora(ini+dur), dur:Math.max(1, Math.ceil((ini+dur-INICIO_DIA)/30)-si)};
+  delete nuevo.serie; delete nuevo.rep;
+  await guardarVarios({[key]:'__EMPTY__', [nk]:nuevo});
+  const di=(destino.getDay()+6)%7;
+  registrarDeshacer('Movida al '+DAYS_S[di]+' '+destino.getDate()+' · '+minAHora(ini), async ()=>{
+    await guardarVarios({[nk]:'__EMPTY__', [key]:prev}); render(); if(modalAbierto()&&_modalResolver) pintarRepaso();
+  });
+  render(); if(modalAbierto()) pintarRepaso();
+}
+
+// ── AVISOS AUTOMÁTICOS: repaso de la noche y respaldo semanal ──
+function diasDesdeRespaldo(){
+  const u=localStorage.getItem('agenda_ultimo_respaldo');
+  if(!u) return null;
+  return Math.floor((Date.now()-new Date(u).getTime())/86400000);
+}
+let _revisandoAvisos=false;
+async function revisarAvisos(){
+  if(_revisandoAvisos || modalAbierto() || document.getElementById('panel').classList.contains('open') || !document.body.classList.contains('sesion-ok')) return;
+  _revisandoAvisos=true;
+  try{
+    const ahora=new Date(), hoyPref=prefijoFecha(ahora);
+    const minAhora=ahora.getHours()*60+ahora.getMinutes();
+    const lista=actividadesParaRepaso();
+    const esNoche=minAhora>=horaAMin(repasoHora());
+    const fase=hoyPref+(esNoche?'|noche':'|dia');
+    const hayDeAntes=lista.some(a=>a.pref!==hoyPref);
+    if(lista.length && localStorage.getItem('agenda_repaso_visto')!==fase && (esNoche || hayDeAntes)){
+      localStorage.setItem('agenda_repaso_visto', fase);
+      await abrirRepaso();
+    }
+    const d=diasDesdeRespaldo();
+    if((d===null || d>=7) && localStorage.getItem('agenda_respaldo_pospuesto')!==hoyPref && !modalAbierto()){
+      const r=await preguntar('⬇ Respaldo semanal',
+        (d===null?'Todavía no has descargado un respaldo en este dispositivo.':'Hace '+d+' días que no descargas un respaldo.')+' Es un archivo con toda tu agenda, por si algún día se borra algo por error.',
+        [{v:'si',t:'Descargar respaldo ahora',prim:true},{v:'luego',t:'Recordarme mañana'}], false);
+      if(r==='si') descargarRespaldo();
+      else localStorage.setItem('agenda_respaldo_pospuesto', hoyPref);
+    }
+  } finally { _revisandoAvisos=false; }
+}
+setInterval(()=>{ revisarAvisos(); }, 5*60*1000);
+document.getElementById('modal-fondo').addEventListener('click', ev=>{ if(ev.target.id==='modal-fondo') cerrarModal(null); });
+
 // ── TECLADO ──────────────────────────────────────────────
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape') closePanel();
+  if(e.key==='Escape'){ if(modalAbierto()) cerrarModal(null); else closePanel(); }
   if(e.key==='Enter'&&e.metaKey) saveCell();
 });
 
@@ -1968,7 +2438,7 @@ window.addEventListener('resize', ()=>{
   clearTimeout(_tResize);
   _tResize=setTimeout(()=>{
     const cambioAncho=window.innerWidth!==_anchoPrevio; _anchoPrevio=window.innerWidth;
-    if(view==='mes'||view==='hoy'||((view==='semana'||view==='dia')&&cambioAncho&&!document.getElementById('panel').classList.contains('open'))) render();
+    if(view==='mes'||view==='hoy'||((view==='semana'||view==='dia'||view==='habitos')&&cambioAncho&&!document.getElementById('panel').classList.contains('open'))) render();
   },150);
 });
 
