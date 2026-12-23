@@ -13,7 +13,10 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;overflow:hidden;}
-body{font-family:'Inter',system-ui,sans-serif;background:#111;color:#f0ede8;display:flex;flex-direction:column;height:100vh;}
+body{font-family:'Inter',system-ui,sans-serif;background:#111;color:#f0ede8;display:flex;flex-direction:column;height:100vh;height:100dvh;}
+/* En iPhone, "100vh" mide más que la pantalla visible (cuenta el espacio de las barras de Safari) y toda
+   la página se podía recorrer: el encabezado se escondía bajo la hora y la agenda no se colocaba en la hora
+   actual. "100dvh" usa solo el alto visible, así solo se desplaza la agenda. */
 
 /* SYNC INDICATOR */
 #sync-status{position:fixed;bottom:10px;right:10px;font-size:11px;padding:4px 10px;border-radius:20px;z-index:200;opacity:0;transition:opacity .3s;}
@@ -1807,7 +1810,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-22f';
+const APP_VERSION='2026-12-23';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
