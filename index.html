@@ -4,6 +4,13 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Agenda — Alan</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Mi Agenda"/>
+<meta name="theme-color" content="#111111"/>
 <link rel="preconnect" href="https://awpppnzpzzjflewrgaso.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -96,6 +103,19 @@ body{font-family:'Inter',system-ui,sans-serif;background:#111;color:#f0ede8;disp
 .tl-block .block-time{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 
 .block.tl-block:hover{transform:none;}
+/* Círculo para completar con un toque */
+.block.tl-block{padding-right:30px;}
+.block.tl-block.compacto{padding-right:24px;}
+.tl-ck{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:1.5px solid #ffffff70;background:#00000040;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:transparent;cursor:pointer;z-index:3;}
+.tl-ck:hover{border-color:#fff;color:#ffffff70;}
+.tl-ck::after{content:"";position:absolute;inset:-8px;}
+.tl-ck.on{background:#639922;border-color:#639922;color:#111;}
+.tl-varios .block.tl-block{padding-right:21px;}
+.tl-varios .tl-ck{width:16px;height:16px;top:3px;right:3px;font-size:9px;border-width:1.2px;}
+.compacto .tl-ck{width:17px;height:17px;top:50%;margin-top:-8.5px;font-size:10px;}
+.block.tl-block.hecho{opacity:.6;}
+.block.tl-block.hecho .block-title,.block.tl-block.cancelada .block-title{text-decoration:line-through;}
+.block.tl-block.cancelada{opacity:.45;}
 .tl-ahora{position:absolute;left:0;right:0;height:2px;background:#E24B4A;box-shadow:0 0 8px #E24B4A88;z-index:5;pointer-events:none;}
 .tl-ahora-punto{position:absolute;top:-4px;width:10px;height:10px;border-radius:50%;background:#E24B4A;box-shadow:0 0 8px #E24B4A;}
 .b-sincat{background:#1c1c1c;color:#d0cdc8;border-left:3px solid #555;}
@@ -222,7 +242,7 @@ table.cal td.slot.drag-over{background:#1e1a2e!important;outline:2px dashed #7C6
 .plbl{font-size:11px;color:#666;min-width:90px;padding-top:3px;text-transform:uppercase;letter-spacing:.04em;}
 .pval{flex:1;}
 .ptitle{font-size:14px;font-weight:500;border:0.5px solid #7C6FCD;border-radius:8px;padding:7px 10px;width:100%;font-family:'Inter',system-ui,sans-serif;outline:none;background:#141414;color:#f0ede8;}
-.cat-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+.cat-row{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:2px;}
 .cat-row::-webkit-scrollbar{height:4px;}
 .cat-row::-webkit-scrollbar-thumb{background:#333;border-radius:4px;}
 .cbtn{flex-shrink:0;padding:7px 13px;border-radius:20px;border:0.5px solid #333;cursor:pointer;font-size:11.5px;font-weight:500;background:#141414;color:#888;white-space:nowrap;transition:all .1s;font-family:'Inter',system-ui,sans-serif;}
@@ -366,6 +386,7 @@ body.sesion-ok #login{display:none;}
       <div class="leg-item"><span class="leg-dot" style="background:#D4537E"></span>Personal</div>
     </div>
     <button onclick="exportar()" class="png-btn" title="Exportar como imagen">⬇ PNG</button>
+    <button onclick="abrirAvisos()" class="png-btn" title="Notificaciones en este dispositivo">🔔 Avisos</button>
     <button onclick="abrirRepaso()" class="png-btn" title="Revisar lo que quedó sin completar">🌙 Repaso</button>
     <button onclick="descargarRespaldo()" class="png-btn" title="Descargar un respaldo completo de tus datos">⬇ Respaldo</button>
     <button onclick="diagnosticar()" class="png-btn" title="Probar la conexión y el guardado de hábitos">🩺 Diagnóstico</button>
@@ -392,13 +413,25 @@ body.sesion-ok #login{display:none;}
       <input class="ptitle" id="p-titulo" placeholder="Agrega un título..." type="text" oninput="document.getElementById('panel-titulo-display').textContent=this.value||'Detalles'"/>
     </div>
     <div class="prow" style="flex-direction:column;gap:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+        <span class="plbl" style="min-width:0;">Horario</span>
+        <span class="dur-val" id="p-dur-lbl">30 min</span>
+      </div>
+      <input type="hidden" id="p-dur" value="1" max="48"/>
+      <div class="horario-row">
+        <input type="time" class="pval-input" id="p-hora-i" step="60" onchange="syncDurFromHoras()"/>
+        <span class="horario-arrow">→</span>
+        <input type="time" class="pval-input" id="p-hora-f" step="60" onchange="syncDurFromHoras()"/>
+      </div>
+    </div>
+    <div class="prow" style="flex-direction:column;gap:8px;">
       <span class="plbl">Categoría</span>
       <div class="pval" style="width:100%;">
         <div class="cat-row">
           <button class="cbtn" data-c="tri" onclick="selCat('tri')">🏅 Triatlón</button>
           <button class="cbtn" data-c="nubo" onclick="selCat('nubo')">🏠 NUBO</button>
           <button class="cbtn" data-c="shitoushui" onclick="selCat('shitoushui')">🏗️ SHITOUSHUI</button>
-          <button class="cbtn" data-c="alim" onclick="selCat('alim')">🍽️ Aliment.</button>
+          <button class="cbtn" data-c="alim" onclick="selCat('alim')">🍽️ Alimentación</button>
           <button class="cbtn" data-c="personal" onclick="selCat('personal')">🌿 Personal</button>
         </div>
         <div class="sub-pills" id="p-subs"></div>
@@ -410,22 +443,14 @@ body.sesion-ok #login{display:none;}
       <input type="hidden" id="p-estado" value=""/>
     </div>
     <div class="prow" style="flex-direction:column;gap:8px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-        <span class="plbl" style="min-width:0;">Horario</span>
-        <span class="dur-val" id="p-dur-lbl">30 min</span>
-      </div>
-      <input type="range" id="p-dur" min="1" max="12" step="1" value="1" oninput="updDur()" style="width:100%;accent-color:#7C6FCD;"/>
-      <div class="horario-row">
-        <input type="time" class="pval-input" id="p-hora-i" step="60" onchange="syncDurFromHoras()"/>
-        <span class="horario-arrow">→</span>
-        <input type="time" class="pval-input" id="p-hora-f" step="60" onchange="syncDurFromHoras()"/>
-      </div>
-    </div>
-    <div class="prow" style="flex-direction:column;gap:8px;">
       <span class="plbl">Repetir</span>
       <div id="p-rep-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
       <div id="p-rep-dias" style="display:none;gap:4px;flex-wrap:wrap;"></div>
       <div id="p-rep-hasta" class="rep-hasta" style="display:none;">Hasta <input type="date" class="pval-input" id="p-rep-fin" style="max-width:170px;"/></div>
+    </div>
+    <div class="prow" style="flex-direction:column;gap:8px;">
+      <span class="plbl">Avisar</span>
+      <div id="p-aviso-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
     </div>
     <div class="prow" style="flex-direction:column;gap:6px;">
       <span class="plbl">Descripción</span>
@@ -659,7 +684,11 @@ async function cargarDatos(){
     showSync('⚠ No se pudo cargar: '+fallos.join(', ')+' (se muestra lo guardado en este dispositivo)','err');
   } else {
     showSync('✓ Sincronizado','ok');
-    setTimeout(revisarAvisos, 1500);
+    cargarConfigAvisos();
+    if(new URLSearchParams(location.search).get('repaso')==='1'){
+      history.replaceState(null,'',location.pathname);
+      setTimeout(()=>abrirRepaso(), 600);
+    } else setTimeout(revisarAvisos, 1500);
   }
   marcarBotonVista();
   render();
@@ -1033,7 +1062,7 @@ function getEntry(d,si,di){
 function getDayEntries(d){
   const dow=(d.getDay()+6)%7;
   const entries=[];
-  for(let si=0;si<SLOTS.length;si++){
+  for(let si=SI_MIN;si<=SI_MAX;si++){
     const e=getEntry(d,si,dow);
     if(e) entries.push({si,e});
   }
@@ -1044,7 +1073,7 @@ function getDayEntries(d){
 // (ej. una actividad de 11:00 a 13:00 cubre también el slot de las 12:00).
 function bloqueQueCubre(d, dow, si){
   const maxDur=12; // la duración máxima permitida en el panel es 12 slots (6 horas)
-  for(let start=Math.max(0, si-(maxDur-1)); start<=si; start++){
+  for(let start=Math.max(SI_MIN, si-(maxDur-1)); start<=si; start++){
     const e=getEntry(d, start, dow);
     if(e && (e.dur||1) > (si-start)){
       return {entry:e, si:start};
@@ -1125,7 +1154,11 @@ function setNavTitle(title, year){
 // Las actividades se dibujan en su hora y duración reales (como Google Calendar):
 // una de 7:45 a 8:30 empieza a tres cuartos del renglón de 7:30 y termina en la línea de 8:30.
 // La cuadrícula es de medias horas (5:00 a 24:00) y cada actividad dura al menos 30 minutos.
-const INICIO_DIA=5*60, FIN_DIA=24*60, DURACION_MIN=30;
+// Día completo de 0:00 a 24:00 (como Google Calendar). Las llaves guardadas siguen contando
+// las medias horas desde las 5:00 (BASE_SLOT), así lo ya capturado no cambia: antes de las 5:00
+// el número de renglón es negativo (0:00 = -10, 4:30 = -1).
+const INICIO_DIA=0, FIN_DIA=24*60, DURACION_MIN=30;
+const BASE_SLOT=5*60, SI_MIN=-10, SI_MAX=37;
 let tlRowH=36; // alto en px de cada media hora en la vista que está en pantalla
 
 function prefijoFecha(d){ return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); }
@@ -1133,7 +1166,7 @@ function fechaDePrefijo(p){ const [y,m,d]=p.split('-').map(Number); return new D
 // Intervalo real en minutos de una actividad guardada en la llave "y-m-d_slot"
 function intervaloDe(key, e){
   const si=parseInt(key.split('_')[1]);
-  const ini = e.horaI ? horaAMin(e.horaI) : INICIO_DIA+si*30;
+  const ini = e.horaI ? horaAMin(e.horaI) : BASE_SLOT+si*30;
   let fin = e.horaF ? finAMin(e.horaF) : ini+(e.dur||1)*30;
   if(fin<=ini) fin=ini+DURACION_MIN;
   return {ini, fin};
@@ -1146,7 +1179,7 @@ function actividadesDelDia(prefijo){
     const e=data[k];
     if(!e||e==='__EMPTY__') return;
     const si=parseInt(k.split('_')[1]);
-    if(isNaN(si)||si<0||si>=SLOTS.length) return;
+    if(isNaN(si)||si<SI_MIN||si>SI_MAX) return;
     const iv=intervaloDe(k,e);
     lista.push({key:k, e, si, ini:iv.ini, fin:iv.fin});
   });
@@ -1166,12 +1199,15 @@ function htmlBloqueTL(a, di, rowH){
   const rango=minAHora(a.ini)+' – '+minAHora(a.fin===1440?0:a.fin);
   const compacto=alto<27;
   const cat=e.cat||'sincat';
-  return `<div class="block tl-block b-${cat}${e.origenPendiente?' from-pendiente':''}${compacto?' compacto':''}" style="top:${top+1}px;height:${alto}px;"
+  const est=normEstado(e.estado);
+  const ck=`<span class="tl-ck${est==='completado'?' on':''}" title="${est==='completado'?'Quitar completado':'Marcar como completada'}" onclick="event.stopPropagation();toggleCompletado('${a.key}')" ondragstart="event.preventDefault()">✓</span>`;
+  return `<div class="block tl-block b-${cat}${e.origenPendiente?' from-pendiente':''}${compacto?' compacto':''}${est==='completado'?' hecho':''}${est==='cancelado'?' cancelada':''}" style="top:${top+1}px;height:${alto}px;"
       draggable="true" ondragstart="oDS(event,'${a.key}',${di},${a.si})" ondragend="oDE(event)"
       onclick="event.stopPropagation();openPanel('${a.key}','',${di},${a.si})">
     ${compacto
       ? `<span class="block-title">${pendienteMarker(e)}${lbl} <span class="block-time">· ${minAHora(a.ini)}</span></span>`
-      : `<span class="block-title">${pendienteMarker(e)}${lbl}</span><div class="block-footer"><span class="block-time">${rango}</span>${statusBadge(e)}</div>`}
+      : `<span class="block-title">${pendienteMarker(e)}${lbl}</span><div class="block-footer"><span class="block-time">${rango}</span></div>`}
+    ${est==='cancelado'?'':ck}
   </div>`;
 }
 
@@ -1181,8 +1217,8 @@ function htmlLineaTiempo(fechas, opts){
   const rowH=opts.rowH; tlRowH=rowH;
   const horasW=opts.horasW||52, colMin=opts.colMin||0;
   const cols=`${horasW}px repeat(${fechas.length}, minmax(${colMin}px, 1fr))`;
-  const altoTotal=SLOTS.length*rowH;
-  let html=`<div class="tl-scroll">`;
+  const altoTotal=(FIN_DIA-INICIO_DIA)/30*rowH;
+  let html=`<div class="tl-scroll${fechas.length>1?' tl-varios':''}">`;
   if(opts.encabezado){
     html+=`<div class="tl-head" style="grid-template-columns:${cols};">
       <div class="tl-head-hora">Hora</div>`;
@@ -1195,7 +1231,7 @@ function htmlLineaTiempo(fechas, opts){
   html+=`<div class="tl-body" style="grid-template-columns:${cols};height:${altoTotal}px;">`;
   // Columna de horas: solo horas en punto
   html+=`<div class="tl-horas">`;
-  for(let h=5; h<24; h++){
+  for(let h=0; h<24; h++){
     const top=(h*60-INICIO_DIA)/30*rowH;
     html+=`<div class="tl-hora" style="top:${top}px;">${h}:00</div>`;
   }
@@ -1259,8 +1295,8 @@ function clicColumna(ev, col){
   if(ev.target.closest('.tl-block')) return;
   const pref=col.dataset.f, di=parseInt(col.dataset.di);
   const r=col.getBoundingClientRect();
-  const si=Math.max(0,Math.min(SLOTS.length-1,Math.floor((ev.clientY-r.top)/tlRowH)));
-  abrirNuevaEn(pref, di, INICIO_DIA+si*30);
+  const fila=Math.max(0,Math.min((FIN_DIA-INICIO_DIA)/30-1,Math.floor((ev.clientY-r.top)/tlRowH)));
+  abrirNuevaEn(pref, di, INICIO_DIA+fila*30);
 }
 // Abre el panel para una actividad nueva que empiece en "ini" o en el siguiente hueco libre
 function abrirNuevaEn(pref, di, ini){
@@ -1304,7 +1340,7 @@ async function moverActividad(srcKey, pref, ini, fin){
   [srcKey,destKey,...choques.map(c=>c.key)].forEach(k=>{ if(!(k in previos)) previos[k]=(data[k]!==undefined)?data[k]:'__EMPTY__'; });
   for(const c of choques) await guardar(c.key,'__EMPTY__');
   if(srcKey!==destKey) await guardar(srcKey,'__EMPTY__');
-  const durSlots=Math.max(1, Math.ceil((fin-INICIO_DIA)/30)-timeToSlot(minAHora(ini)));
+  const durSlots=Math.max(1, Math.ceil((fin-BASE_SLOT)/30)-timeToSlot(minAHora(ini)));
   await guardar(destKey, {...src, horaI:minAHora(ini), horaF:minAHora(fin), dur:durSlots});
   registrarDeshacer('Actividad movida', async ()=>{
     for(const k of Object.keys(previos)) await guardar(k, previos[k]);
@@ -1486,7 +1522,7 @@ function renderHoy(el){
 
   // Contar completados
   const allEntries=[];
-  for(let si=0;si<SLOTS.length;si++){
+  for(let si=SI_MIN;si<=SI_MAX;si++){
     const e=getEntry(target,si,di);
     if(e) allEntries.push({si,e});
   }
@@ -1784,7 +1820,8 @@ function mismaRep(a,b){
 }
 // ¿Se cambió algo más que el estado? (marcar completado no pregunta "solo esta o todas")
 function huboCambioReal(antes, despues, repNueva){
-  return ['titulo','cat','sub','desc','horaI','horaF'].some(c=>(antes[c]||'')!==(despues[c]||'')) || !mismaRep(antes.rep, repNueva);
+  const av=x=>(x===undefined||x===null)?AVISO_DEF:x;
+  return ['titulo','cat','sub','desc','horaI','horaF'].some(c=>(antes[c]||'')!==(despues[c]||'')) || av(antes.aviso)!==av(despues.aviso) || !mismaRep(antes.rep, repNueva);
 }
 
 function openPanel(key,lbl,di,si){
@@ -1816,6 +1853,10 @@ function openPanel(key,lbl,di,si){
     badge.style.display='inline-block';
   } else { badge.style.display='none'; }
   updDur(); updCatBtns(); renderSubs(); renderEstadoBtns(e&&e.estado?e.estado:'');
+  // Bloque nuevo: el botón dice "Cancelar" (no hay nada que borrar); actividad guardada: "Borrar"
+  document.querySelector('.btn-clear').textContent = (e && !aPendienteOrigenId) ? 'Borrar' : 'Cancelar';
+  aAviso = (e && e.aviso!==undefined && e.aviso!==null) ? e.aviso : AVISO_DEF;
+  renderAviso();
   aRep = e&&e.rep ? {tipo:e.rep.tipo, dias:[...(e.rep.dias||[])], hasta:e.rep.hasta||''} : {tipo:'no',dias:[],hasta:''};
   renderRep();
   // updDur() recalcula el fin con la barra de duración; si el evento ya tenía hora de fin exacta, se restaura
@@ -1922,7 +1963,6 @@ async function saveCell(){
   const prefijo=akey.split('_')[0];
   if(!horaI){ horaI=slotToTime(aSiOriginal); }
   let ini=horaAMin(horaI);
-  if(ini<INICIO_DIA){ alert('La agenda empieza a las 5:00. Elige una hora de inicio a partir de las 5:00.'); return; }
   let fin=horaF?finAMin(horaF):ini+DURACION_MIN;
   // Regla: toda actividad dura al menos 30 minutos (así siempre se lee bien en la agenda)
   let ajustada=false;
@@ -1930,7 +1970,7 @@ async function saveCell(){
   if(fin>FIN_DIA){ fin=FIN_DIA; if(fin-ini<DURACION_MIN){ ini=FIN_DIA-DURACION_MIN; } ajustada=true; }
   horaI=minAHora(ini); horaF=minAHora(fin);
   const newSi=timeToSlot(horaI);
-  const durSlots=Math.max(1, Math.ceil((fin-INICIO_DIA)/30)-newSi);
+  const durSlots=Math.max(1, Math.ceil((fin-BASE_SLOT)/30)-newSi);
   const esNuevoDesdePendiente=!!aPendienteOrigenId;
   const entry={
     cat:aCat, sub:aSub||aCat,
@@ -1939,7 +1979,8 @@ async function saveCell(){
     horaI, horaF,
     origenPendiente: esNuevoDesdePendiente || !!aEsDePendienteExistente,
     desc:document.getElementById('p-desc').value.trim(),
-    dur:durSlots
+    dur:durSlots,
+    aviso:aAviso
   };
   // ¿Esta actividad ya existía en akey? (si viene de un pendiente, es siempre una actividad nueva)
   const propiaKey = (!esNuevoDesdePendiente && data[akey] && data[akey]!=='__EMPTY__') ? akey : null;
@@ -2119,7 +2160,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-23b';
+const APP_VERSION='2026-12-23d';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
@@ -2296,7 +2337,7 @@ function pintarRepaso(){
   }
   html+=`<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#8a8a8a;margin-top:12px;">
       Repaso automático cada noche a las
-      <input type="time" class="pval-input" value="${repasoHora()}" style="max-width:120px;" onchange="if(this.value){localStorage.setItem('agenda_repaso_hora',this.value);showSync('✓ Repaso a las '+this.value,'ok');}"/>
+      <input type="time" class="pval-input" value="${repasoHora()}" style="width:140px;" onchange="if(this.value){localStorage.setItem('agenda_repaso_hora',this.value);guardarConfigAvisos({repaso:this.value});showSync('✓ Repaso a las '+this.value,'ok');}"/>
     </div>
     <div class="modal-botones"><button type="button" class="prim" onclick="cerrarModal('cerrado')">Cerrar</button></div>`;
   document.getElementById('modal-caja').innerHTML=html;
@@ -2308,6 +2349,12 @@ async function rvCambiarEstado(key, estado, etiqueta){
   await sincronizarHabitoDesdeBloque(key, nuevo);
   registrarDeshacer(etiqueta, async ()=>{ await guardar(key, prev); await sincronizarHabitoDesdeBloque(key, prev); render(); if(modalAbierto()&&_modalResolver) pintarRepaso(); });
   render(); if(modalAbierto()) pintarRepaso();
+}
+// Círculo de la cápsula: marca o quita "Completado" sin abrir el panel
+async function toggleCompletado(key){
+  const e=data[key]; if(!e||e==='__EMPTY__') return;
+  const hecho=normEstado(e.estado)==='completado';
+  await rvCambiarEstado(key, hecho?'':'completado', hecho?'Completado quitado':'Completada');
 }
 function rvHecho(key){ return rvCambiarEstado(key,'completado','Marcada como hecha'); }
 function rvDescartar(key){ return rvCambiarEstado(key,'cancelado','Descartada'); }
@@ -2346,7 +2393,7 @@ async function rvMover(key){
   if(ini+dur>FIN_DIA){ alert('Ese día ya no tiene un horario libre de esa duración. Muévela desde el panel o mándala a pendientes.'); return; }
   const si=timeToSlot(minAHora(ini));
   const nk=dPref+'_'+si;
-  const nuevo={...prev, estado:'', horaI:minAHora(ini), horaF:minAHora(ini+dur), dur:Math.max(1, Math.ceil((ini+dur-INICIO_DIA)/30)-si)};
+  const nuevo={...prev, estado:'', horaI:minAHora(ini), horaF:minAHora(ini+dur), dur:Math.max(1, Math.ceil((ini+dur-BASE_SLOT)/30)-si)};
   delete nuevo.serie; delete nuevo.rep;
   await guardarVarios({[key]:'__EMPTY__', [nk]:nuevo});
   const di=(destino.getDay()+6)%7;
@@ -2354,6 +2401,142 @@ async function rvMover(key){
     await guardarVarios({[nk]:'__EMPTY__', [key]:prev}); render(); if(modalAbierto()&&_modalResolver) pintarRepaso();
   });
   render(); if(modalAbierto()) pintarRepaso();
+}
+
+// ── NOTIFICACIONES (AVISOS) ───────────────────────────────
+// La agenda se instala como app (en iPhone: Compartir → Agregar a pantalla de inicio) y recibe avisos
+// aunque esté cerrada. Los manda una función de Supabase ("avisos") que revisa la agenda cada minuto:
+//  · cada actividad avisa X minutos antes (10 por omisión; se cambia en el panel, o "Sin aviso")
+//  · resumen de la mañana (6:00 por omisión) y aviso del repaso de la noche (21:30)
+const VAPID_PUBLIC='BKQNPjJi-O76vTCSv23kM0DoZD03IboEOJ9grIoC0ghA9_nn7Ow_NaJ2uHEvK0cHWN-arWbSn9dj9ZHwuzqW5mw';
+const AVISO_DEF=10;
+const AVISO_OPC=[[10,'10 min'],[30,'30 min'],[60,'1 h'],[0,'Sin aviso']];
+let aAviso=AVISO_DEF;
+let configAvisos={resumen:'06:00', resumenActivo:true, repaso:REPASO_HORA_DEF};
+function renderAviso(){
+  document.getElementById('p-aviso-btns').innerHTML=AVISO_OPC.map(([v,t])=>
+    `<button type="button" class="rep-btn${aAviso===v?' sel':''}" onclick="aAviso=${v};renderAviso()">${t}</button>`).join('');
+}
+async function cargarConfigAvisos(){
+  try{
+    const {data:fila,error}=await sb.from('notif_config').select('data').eq('id',1).maybeSingle();
+    if(error) throw error;
+    if(fila && fila.data){
+      configAvisos={...configAvisos, ...fila.data};
+      if(configAvisos.repaso) localStorage.setItem('agenda_repaso_hora', configAvisos.repaso);
+    }
+  }catch(e){ console.warn('Config de avisos no disponible todavía:', e && e.message); }
+}
+async function guardarConfigAvisos(cambios){
+  configAvisos={...configAvisos, ...cambios};
+  try{
+    const {error}=await sb.from('notif_config').upsert({id:1, data:configAvisos},{onConflict:'id'});
+    if(error) throw error;
+  }catch(e){ console.warn('No se guardó la config de avisos:', e && e.message); }
+}
+// Registro del service worker (necesario para la app instalada y los avisos)
+let swRegistro=null;
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r=>{ swRegistro=r; }).catch(e=>console.warn('Service worker no registrado:', e));
+}
+function esIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }
+function esAppInstalada(){ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true; }
+function base64AUint8(b64){
+  const pad='='.repeat((4-b64.length%4)%4);
+  const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+// Registro del service worker sin quedarse esperando para siempre si no se pudo instalar
+async function registroSW(){
+  if(swRegistro) return swRegistro;
+  try{ swRegistro=(await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('sw.js')); }
+  catch(e){ console.warn('Service worker no disponible:', e); swRegistro=null; }
+  return swRegistro;
+}
+async function suscripcionActual(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  const reg=await registroSW();
+  if(!reg) return null;
+  try{ return await reg.pushManager.getSubscription(); }catch(e){ return null; }
+}
+async function abrirAvisos(){
+  cerrarMenu();
+  if(_modalResolver) cerrarModal(null);
+  _modalResolver=()=>{};
+  await pintarAvisos();
+  document.getElementById('modal-fondo').classList.add('open');
+}
+async function pintarAvisos(){
+  let estado='', boton='';
+  const soporta=('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  if(esIOS() && !esAppInstalada()){
+    estado=`<div class="sub" style="color:#E0A93E;">Para recibir avisos en el iPhone, primero instala la agenda como app:</div>
+      <div style="font-size:13px;line-height:1.7;color:#d8d4cc;">1. En Safari toca <b>Compartir</b> (el cuadro con la flecha ↑).<br>2. Elige <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.<br>3. Abre la agenda desde el nuevo ícono, inicia sesión y vuelve aquí: 🔔 Avisos.</div>`;
+  } else if(!soporta){
+    estado=`<div class="sub">Este navegador no permite avisos. En iPhone usa la app instalada; en computadora, Chrome, Edge o Safari actualizados.</div>`;
+  } else {
+    const sub=await suscripcionActual();
+    const perm=Notification.permission;
+    if(perm==='denied'){
+      estado=`<div class="sub" style="color:#FF8FB3;">Los avisos están bloqueados para la agenda. Actívalos en Ajustes → Notificaciones → Mi Agenda (iPhone) o en el candado de la barra de direcciones (computadora).</div>`;
+    } else if(sub){
+      estado=`<div class="sub" style="color:#8FD44F;">✓ Avisos activados en este dispositivo.</div>`;
+      boton=`<button type="button" onclick="probarAviso()">Enviar un aviso de prueba</button>
+             <button type="button" class="sec" onclick="desactivarAvisos()">Desactivar en este dispositivo</button>`;
+    } else {
+      estado=`<div class="sub">Los avisos todavía no están activados en este dispositivo.</div>`;
+      boton=`<button type="button" class="prim" onclick="activarAvisos()">🔔 Activar avisos</button>`;
+    }
+  }
+  document.getElementById('modal-caja').innerHTML=`<h3>🔔 Avisos</h3>${estado}
+    <div style="font-size:13px;color:#b0aca4;line-height:1.7;margin-top:10px;">
+      · Cada actividad avisa <b>${AVISO_DEF} min antes</b> (en el panel puedes elegir 30 min, 1 h o sin aviso).<br>
+      · <label style="cursor:pointer;"><input type="checkbox" ${configAvisos.resumenActivo?'checked':''} onchange="guardarConfigAvisos({resumenActivo:this.checked})"/> Resumen de la mañana a las</label>
+        <input type="time" class="pval-input" value="${configAvisos.resumen}" style="width:140px;" onchange="if(this.value)guardarConfigAvisos({resumen:this.value})"/><br>
+      · Aviso del repaso a las <b>${repasoHora()}</b> (se cambia dentro del Repaso).
+    </div>
+    <div class="modal-botones">${boton}<button type="button" class="sec" onclick="cerrarModal('cerrado')">Cerrar</button></div>`;
+}
+async function activarAvisos(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){ await pintarAvisos(); return; }
+    const reg=await registroSW();
+    if(!reg) throw new Error('falta el archivo sw.js en GitHub (súbelo junto con el index.html)');
+    if(!reg.active) await new Promise(r=>{ const w=reg.installing||reg.waiting; if(!w) return r(); w.addEventListener('statechange',()=>{ if(w.state==='activated') r(); }); setTimeout(r,4000); });
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:base64AUint8(VAPID_PUBLIC)});
+    const json=sub.toJSON();
+    const {error}=await sb.from('push_subs').upsert({endpoint:json.endpoint, sub:json, dispositivo:(esIOS()?'iPhone':'')+(esAppInstalada()?' app':' navegador')+' · '+navigator.platform},{onConflict:'endpoint'});
+    if(error) throw error;
+    showSync('✓ Avisos activados','ok');
+  }catch(e){
+    console.error('No se pudieron activar los avisos:', e);
+    alert('No se pudieron activar los avisos: '+((e&&e.message)||e));
+  }
+  await pintarAvisos();
+}
+async function desactivarAvisos(){
+  try{
+    const sub=await suscripcionActual();
+    if(sub){ await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    showSync('Avisos desactivados en este dispositivo','ok');
+  }catch(e){ console.error(e); }
+  await pintarAvisos();
+}
+async function probarAviso(){
+  try{
+    showSync('Enviando aviso de prueba…','loading');
+    const {data:ses}=await sb.auth.getSession();
+    const r=await fetch(SUPABASE_URL+'/functions/v1/avisos',{method:'POST',
+      headers:{'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer '+(ses&&ses.session?ses.session.access_token:'')},
+      body:JSON.stringify({prueba:true})});
+    const t=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(t.error||('error '+r.status));
+    showSync('✓ Aviso de prueba enviado ('+(t.enviados||0)+' dispositivo/s)','ok');
+  }catch(e){
+    showSync('⚠ No se pudo enviar la prueba: '+((e&&e.message)||e),'err');
+  }
 }
 
 // ── AVISOS AUTOMÁTICOS: repaso de la noche y respaldo semanal ──
