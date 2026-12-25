@@ -709,8 +709,11 @@ const VISTA_BTN = {semana:'Semana',dia:'Día',mes:'Mes','año':'Año',habitos:'H
 function marcarBotonVista(){
   document.querySelectorAll('.vbtn').forEach(b=>b.classList.toggle('active', b.textContent===VISTA_BTN[view]));
 }
-async function cargarDatos(){
-  showSync('Sincronizando...','loading');
+async function cargarDatos(opts){
+  opts=opts||{};
+  const silencioso=!!opts.silencioso;
+  if(!silencioso) showSync('Sincronizando...','loading');
+  _ultimaCarga=Date.now();
   const intento = (promesa)=>promesa.then(v=>({ok:true,v})).catch(e=>({ok:false,e}));
   // Las cuatro tablas se piden al mismo tiempo (antes se pedían una por una, sumando la espera de cada una)
   const [rAgenda, rLocs, rHab, rPend] = await Promise.all([
@@ -748,10 +751,15 @@ async function cargarDatos(){
   } else { fallos.push('pendientes'); console.error('Error cargando pendientes:', rPend.e); }
 
   guardarCacheLocal();
+  if(silencioso){
+    if(!fallos.length) renderConservando();
+    return;
+  }
   if(fallos.length){
     showSync('No se pudo cargar: '+fallos.join(', ')+' (se muestra lo guardado en este dispositivo)','err');
   } else {
     showSync('✓ Sincronizado','ok');
+    conectarTiempoReal();
     cargarConfigAvisos();
     if(new URLSearchParams(location.search).get('repaso')==='1'){
       history.replaceState(null,'',location.pathname);
@@ -769,6 +777,76 @@ async function cargarDatos(){
     }
   }
 }
+
+// ── SINCRONIZACIÓN EN VIVO ENTRE DISPOSITIVOS ─────────────
+// 1) Mientras la agenda está abierta, Supabase avisa al instante de cualquier cambio hecho
+//    en otro dispositivo (actividades, hábitos y pendientes) y se aplica sin recargar.
+// 2) Al volver a la app (el iPhone "duerme" las apps en segundo plano) se descargan los cambios en silencio.
+// En ambos casos la pantalla se redibuja sin mover lo que se estaba viendo.
+let _rtCanal=null, _rtTimer=null, _ultimaCarga=0, _conservarVista=null, _saltarAutoScroll=false;
+function renderConservando(){
+  const q=c=>document.querySelector(c);
+  const tl=q('.tl-scroll'), mes=q('.month-wrap'), hab=q('.hab-movil');
+  const vTl=tl?[tl.scrollTop,tl.scrollLeft]:null, vMes=mes?mes.scrollTop:null, vHab=hab?hab.scrollTop:null;
+  if(vTl){ _conservarVista={tl:vTl}; _saltarAutoScroll=true; }
+  render();
+  _conservarVista=null; _saltarAutoScroll=false;
+  if(vMes!==null && q('.month-wrap')) q('.month-wrap').scrollTop=vMes;
+  if(vHab!==null && q('.hab-movil')) q('.hab-movil').scrollTop=vHab;
+  if(modalAbierto() && document.querySelector('#modal-caja .rv-item, #modal-caja h3.h3-ic') && _modalResolver && document.querySelector('#modal-caja').innerHTML.includes('Repaso del día')) pintarRepaso();
+}
+function programarRender(){ clearTimeout(_rtTimer); _rtTimer=setTimeout(renderConservando, 350); }
+function rtAgenda(p){
+  if(p.eventType==='DELETE'){ if(p.old && p.old.key) delete data[p.old.key]; }
+  else if(p.new && p.new.key){
+    if(p.new.entry==='__EMPTY__' || p.new.entry===null) delete data[p.new.key];
+    else data[p.new.key]=p.new.entry;
+  }
+  programarCache(); programarRender();
+}
+function rtHabitos(p){
+  const r=p.eventType==='DELETE'?p.old:p.new;
+  if(!r || !r.fecha_key || !r.habito_id) return;
+  if(!habitosData[r.fecha_key]) habitosData[r.fecha_key]={};
+  if(p.eventType==='DELETE') delete habitosData[r.fecha_key][r.habito_id];
+  else habitosData[r.fecha_key][r.habito_id]=r.completado;
+  programarCache(); programarRender();
+}
+function rtPendientes(p){
+  if(p.eventType==='DELETE'){ if(p.old && p.old.id!==undefined) pendientes=pendientes.filter(x=>x.id!==p.old.id); }
+  else if(p.new && p.new.id!==undefined){
+    const i=pendientes.findIndex(x=>x.id===p.new.id || (String(x.id).startsWith('tmp') && x.texto===p.new.texto));
+    if(i>=0) pendientes[i]={...pendientes[i], ...p.new}; else pendientes.push(p.new);
+  }
+  programarCache(); programarRender();
+}
+function conectarTiempoReal(){
+  if(_rtCanal || !sb.channel) return;
+  try{
+    _rtCanal=sb.channel('mi-agenda-cambios')
+      .on('postgres_changes',{event:'*',schema:'public',table:'agenda'},rtAgenda)
+      .on('postgres_changes',{event:'*',schema:'public',table:'habitos'},rtHabitos)
+      .on('postgres_changes',{event:'*',schema:'public',table:'pendientes'},rtPendientes)
+      .subscribe(estado=>{
+        if(estado==='CHANNEL_ERROR' || estado==='TIMED_OUT'){
+          // Si se corta la conexión, se reconecta y se descargan los cambios que se hayan perdido
+          console.warn('Sincronización en vivo:', estado);
+          try{ sb.removeChannel(_rtCanal); }catch(e){}
+          _rtCanal=null;
+          setTimeout(()=>{ if(document.body.classList.contains('sesion-ok')){ conectarTiempoReal(); cargarDatos({silencioso:true}); } }, 5000);
+        }
+      });
+  }catch(e){ console.warn('Sincronización en vivo no disponible:', e); _rtCanal=null; }
+}
+function alVolverALaApp(){
+  if(document.visibilityState!=='visible' || !document.body.classList.contains('sesion-ok')) return;
+  if(Date.now()-_ultimaCarga < 15000) return;
+  if(!_rtCanal) conectarTiempoReal();
+  cargarDatos({silencioso:true});
+}
+document.addEventListener('visibilitychange', alVolverALaApp);
+window.addEventListener('pageshow', e=>{ if(e.persisted) alVolverALaApp(); });
+window.addEventListener('focus', alVolverALaApp);
 
 // ── SUPABASE: GUARDAR EVENTO ──────────────────────────────
 async function guardar(key, entry){
@@ -1329,6 +1407,13 @@ function htmlLineaTiempo(fechas, opts){
 
 // Después de dibujar: línea de la hora actual y desplazamiento inicial
 function prepararLineaTiempo(contenedor, fechas){
+  if(_conservarVista){
+    // Se redibujó por un cambio que llegó de otro dispositivo: la vista se queda donde estaba
+    const v=_conservarVista; _conservarVista=null;
+    const sc0=contenedor.querySelector('.tl-scroll');
+    if(sc0){ sc0.scrollTop=v.tl[0]; sc0.scrollLeft=v.tl[1]; requestAnimationFrame(()=>{ sc0.scrollTop=v.tl[0]; sc0.scrollLeft=v.tl[1]; }); }
+  }
+  if(_saltarAutoScroll){ _saltarAutoScroll=false; dibujarLineaTiempo(); return; }
   const sc=contenedor.querySelector('.tl-scroll'); if(!sc) return;
   dibujarLineaTiempo();
   const ahora=new Date(), minAhora=ahora.getHours()*60+ahora.getMinutes();
@@ -2265,7 +2350,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-24e';
+const APP_VERSION='2026-12-25';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
@@ -2813,6 +2898,7 @@ async function cerrarSesion(){
   if(habitosPorSincronizar.length &&
      !confirm('Hay '+habitosPorSincronizar.length+' hábito(s) que aún no se guardan en la nube y se perderían. ¿Cerrar sesión de todos modos?')) return;
   if(!confirm('¿Cerrar sesión en este dispositivo?')) return;
+  try{ if(_rtCanal) sb.removeChannel(_rtCanal); }catch(e){}
   try{ await sb.auth.signOut(); }catch(e){ console.error('Error al cerrar sesión:', e); }
   borrarCacheLocal();
   location.reload();
