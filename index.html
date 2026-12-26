@@ -796,8 +796,15 @@ function renderConservando(){
   if(modalAbierto() && document.querySelector('#modal-caja .rv-item, #modal-caja h3.h3-ic') && _modalResolver && document.querySelector('#modal-caja').innerHTML.includes('Repaso del día')) pintarRepaso();
 }
 function programarRender(){ clearTimeout(_rtTimer); _rtTimer=setTimeout(renderConservando, 350); }
+// Al borrar, Supabase solo manda el id interno de la fila (no la clave de la actividad),
+// así que en ese caso se vuelven a leer los datos en silencio para quitar lo borrado.
+let _rtRecarga=null;
+function programarRecarga(){ clearTimeout(_rtRecarga); _rtRecarga=setTimeout(()=>{ cargarDatos({silencioso:true}); }, 400); }
 function rtAgenda(p){
-  if(p.eventType==='DELETE'){ if(p.old && p.old.key) delete data[p.old.key]; }
+  if(p.eventType==='DELETE'){
+    if(p.old && p.old.key) delete data[p.old.key];
+    else { programarRecarga(); return; }
+  }
   else if(p.new && p.new.key){
     if(p.new.entry==='__EMPTY__' || p.new.entry===null) delete data[p.new.key];
     else data[p.new.key]=p.new.entry;
@@ -806,14 +813,14 @@ function rtAgenda(p){
 }
 function rtHabitos(p){
   const r=p.eventType==='DELETE'?p.old:p.new;
-  if(!r || !r.fecha_key || !r.habito_id) return;
+  if(!r || !r.fecha_key || !r.habito_id){ if(p.eventType==='DELETE') programarRecarga(); return; }
   if(!habitosData[r.fecha_key]) habitosData[r.fecha_key]={};
   if(p.eventType==='DELETE') delete habitosData[r.fecha_key][r.habito_id];
   else habitosData[r.fecha_key][r.habito_id]=r.completado;
   programarCache(); programarRender();
 }
 function rtPendientes(p){
-  if(p.eventType==='DELETE'){ if(p.old && p.old.id!==undefined) pendientes=pendientes.filter(x=>x.id!==p.old.id); }
+  if(p.eventType==='DELETE'){ if(p.old && p.old.id!==undefined) pendientes=pendientes.filter(x=>x.id!==p.old.id); else { programarRecarga(); return; } }
   else if(p.new && p.new.id!==undefined){
     const i=pendientes.findIndex(x=>x.id===p.new.id || (String(x.id).startsWith('tmp') && x.texto===p.new.texto));
     if(i>=0) pendientes[i]={...pendientes[i], ...p.new}; else pendientes.push(p.new);
@@ -2350,7 +2357,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-25';
+const APP_VERSION='2026-12-25b';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
