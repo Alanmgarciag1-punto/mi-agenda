@@ -239,9 +239,24 @@ table.cal td.slot.drag-over{background:var(--t36)!important;outline:2px dashed #
 .yday-hdr{font-size:8px;color:var(--t77);text-align:center;font-weight:500;}
 .yday{width:100%;aspect-ratio:1;border-radius:3px;background:var(--t27);border:none;cursor:pointer;font-size:8px;color:var(--t41);display:flex;align-items:center;justify-content:center;position:relative;transition:all .1s;}
 .yday:hover{border:0.5px solid #7C6FCD;}
-.yday.today{background:#7C6FCD;color:#fff;font-weight:600;}
-.yday.has-events{background:var(--t47);}
+.yday.today{font-weight:600;}
 .yday.other-month{opacity:.2;cursor:default;}
+html.tema-claro .yday.lv0:not(.other-month){background:var(--t6);}
+html.tema-claro .yi-leg i.lv0{background:var(--t6);}
+.yday.lv1{background:rgba(124,111,205,.22);color:var(--t1);}
+.yday.lv2{background:rgba(124,111,205,.45);color:var(--t1);}
+.yday.lv3{background:rgba(124,111,205,.7);color:#fff;}
+.yday.lv4{background:#7C6FCD;color:#fff;font-weight:600;}
+.yday.today{box-shadow:inset 0 0 0 2px #E0A93E;font-weight:700;color:var(--t1);}
+.yday.today.lv3,.yday.today.lv4{color:#fff;}
+.yi-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px;}
+.yi-res{font-size:12px;color:var(--t7);flex:1;min-width:200px;}
+.yi-res b{color:var(--t1);font-weight:600;}
+.yi-leg{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--t7);}
+.yi-leg i{width:11px;height:11px;border-radius:3px;background:var(--t27);border:0.5px solid var(--t9);}
+.yi-leg i.lv1{background:rgba(124,111,205,.22)}.yi-leg i.lv2{background:rgba(124,111,205,.45)}.yi-leg i.lv3{background:rgba(124,111,205,.7)}.yi-leg i.lv4{background:#7C6FCD}
+@media(max-width:600px){.yi-bar{gap:8px}.yi-res{order:3;flex-basis:100%;font-size:11px}}
+
 .yday .ydots{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);display:flex;gap:1px;}
 .yday .ydot{width:3px;height:3px;border-radius:50%;}
 
@@ -361,6 +376,8 @@ body.sesion-ok #login{display:none;}
 .hab-check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--t84);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--t11);flex:none;}
 /* ── Repetir ── */
 .rep-btn,.rep-dia{padding:5px 12px;border-radius:20px;border:0.5px solid var(--t46);cursor:pointer;font-size:11px;background:var(--t8);color:var(--t7);font-family:'Inter',system-ui,sans-serif;}
+.av-ini{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t1);cursor:pointer;margin-top:2px;}
+.av-ini input{width:16px;height:16px;accent-color:#7C6FCD;margin:0;}
 .rep-btn.sel,.rep-dia.sel{background:#7C6FCD;border-color:#7C6FCD;color:#fff;}
 .rep-dia{width:30px;height:30px;padding:0;border-radius:50%;}
 .rep-hasta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t7);}
@@ -519,6 +536,7 @@ body.sesion-ok #login{display:none;}
     <div class="prow" style="flex-direction:column;gap:8px;">
       <span class="plbl">Avisar</span>
       <div id="p-aviso-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <label id="p-aviso-ini" class="av-ini"><input type="checkbox" id="p-aviso-ini-ck" onchange="aAvisoIni=this.checked"> <span>También avisar al iniciar</span></label>
     </div>
     <div class="prow" style="flex-direction:column;gap:6px;">
       <span class="plbl">Descripción</span>
@@ -1657,36 +1675,35 @@ function goToDay(yr,mo,day){
 }
 
 // ── VISTA AÑO ────────────────────────────────────────────
+// Vista Año: mapa de intensidad. Cada día se pinta más intenso según cuántas actividades tuvo.
+function nivelDia(n){ if(!n) return 0; if(n<=2) return 1; if(n<=4) return 2; if(n<=7) return 3; return 4; }
 function renderAnio(el){
   const today=new Date();
   const yr=today.getFullYear()+yearOff;
   setNavTitle(yr, '');
-  
-  let html='<div class="year-wrap"><div class="year-grid">';
+  let totAct=0, diasConAct=0, maxDia=null, maxN=0, meses='';
   for(let mo=0;mo<12;mo++){
-    html+=`<div class="year-month"><div class="year-month-title">${MESES_L[mo]}</div><div class="year-month-grid">`;
-    DAYS_MIN.forEach(d=>html+=`<div class="yday-hdr">${d}</div>`);
-    const first=new Date(yr,mo,1);
-    const last=new Date(yr,mo+1,0);
+    meses+=`<div class="year-month"><div class="year-month-title">${MESES_L[mo]}</div><div class="year-month-grid">`;
+    DAYS_MIN.forEach(d=>meses+=`<div class="yday-hdr">${d}</div>`);
+    const first=new Date(yr,mo,1), last=new Date(yr,mo+1,0);
     const startDow=(first.getDay()+6)%7;
-    for(let i=0;i<startDow;i++) html+='<div class="yday other-month"></div>';
+    for(let i=0;i<startDow;i++) meses+='<div class="yday other-month"></div>';
     for(let day=1;day<=last.getDate();day++){
       const d=new Date(yr,mo,day);
-      const isT=isToday(d);
-      const entries=getDayEntries(d);
-      const cats=[...new Set(entries.filter(x=>x.e).map(x=>x.e.cat))].slice(0,3);
-      const hasEv=cats.length>0;
-      html+=`<div class="yday${isT?' today':hasEv?' has-events':''}" onclick="goToDay(${yr},${mo},${day})" title="${d.getDate()} ${MESES[mo]}">
-        ${day}
-        ${cats.length?`<div class="ydots">${cats.map(c=>`<span class="ydot" style="background:${CAT_COLORS[c]}"></span>`).join('')}</div>`:''}
-      </div>`;
+      const n=getDayEntries(d).filter(x=>x.e).length;
+      totAct+=n; if(n) diasConAct++; if(n>maxN){maxN=n;maxDia=d;}
+      meses+=`<div class="yday lv${nivelDia(n)}${isToday(d)?' today':''}" onclick="goToDay(${yr},${mo},${day})" title="${day} ${MESES[mo]} · ${n} actividad${n===1?'':'es'}">${day}</div>`;
     }
     const endDow=(last.getDay()+6)%7;
-    for(let i=endDow+1;i<7;i++) html+='<div class="yday other-month"></div>';
-    html+='</div></div>';
+    for(let i=endDow+1;i<7;i++) meses+='<div class="yday other-month"></div>';
+    meses+='</div></div>';
   }
-  html+='</div></div>';
-  el.innerHTML=html;
+  const resumen=totAct
+    ? `<b>${totAct}</b> actividad${totAct===1?'':'es'} · <b>${diasConAct}</b> día${diasConAct===1?'':'s'} con agenda${maxDia?` · día más ocupado: <b>${maxDia.getDate()} ${MESES[maxDia.getMonth()]}</b> (${maxN})`:''}`
+    : 'Sin actividades registradas en este año';
+  el.innerHTML=`<div class="year-wrap"><div class="yi-bar"><div class="yi-res">${resumen}</div>
+    <div class="yi-leg">Menos <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i> Más</div></div>
+    <div class="year-grid">${meses}</div></div>`;
 }
 
 // ── VISTA HOY ─────────────────────────────────────────────
@@ -2006,7 +2023,7 @@ function mismaRep(a,b){
 // ¿Se cambió algo más que el estado? (marcar completado no pregunta "solo esta o todas")
 function huboCambioReal(antes, despues, repNueva){
   const av=x=>(x===undefined||x===null)?AVISO_DEF:x;
-  return ['titulo','cat','sub','desc','horaI','horaF'].some(c=>(antes[c]||'')!==(despues[c]||'')) || av(antes.aviso)!==av(despues.aviso) || !mismaRep(antes.rep, repNueva);
+  return ['titulo','cat','sub','desc','horaI','horaF'].some(c=>(antes[c]||'')!==(despues[c]||'')) || av(antes.aviso)!==av(despues.aviso) || !!antes.avisoIni!==!!despues.avisoIni || !mismaRep(antes.rep, repNueva);
 }
 
 function openPanel(key,lbl,di,si){
@@ -2041,6 +2058,7 @@ function openPanel(key,lbl,di,si){
   // Bloque nuevo: el botón dice "Cancelar" (no hay nada que borrar); actividad guardada: "Borrar"
   document.querySelector('.btn-clear').textContent = (e && !aPendienteOrigenId) ? 'Borrar' : 'Cancelar';
   aAviso = (e && e.aviso!==undefined && e.aviso!==null) ? e.aviso : AVISO_DEF;
+  aAvisoIni = !!(e && e.avisoIni);
   renderAviso();
   aRep = e&&e.rep ? {tipo:e.rep.tipo, dias:[...(e.rep.dias||[])], hasta:e.rep.hasta||''} : {tipo:'no',dias:[],hasta:''};
   renderRep();
@@ -2165,7 +2183,8 @@ async function saveCell(){
     origenPendiente: esNuevoDesdePendiente || !!aEsDePendienteExistente,
     desc:document.getElementById('p-desc').value.trim(),
     dur:durSlots,
-    aviso:aAviso
+    aviso:aAviso,
+    avisoIni: aAviso>0 && aAvisoIni
   };
   // ¿Esta actividad ya existía en akey? (si viene de un pendiente, es siempre una actividad nueva)
   const propiaKey = (!esNuevoDesdePendiente && data[akey] && data[akey]!=='__EMPTY__') ? akey : null;
@@ -2357,7 +2376,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2026-12-25b';
+const APP_VERSION='2026-12-29';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
@@ -2617,10 +2636,13 @@ const VAPID_PUBLIC='BKQNPjJi-O76vTCSv23kM0DoZD03IboEOJ9grIoC0ghA9_nn7Ow_NaJ2uHEv
 const AVISO_DEF=10;
 const AVISO_OPC=[[10,'10 min'],[30,'30 min'],[60,'1 h'],[0,'Sin aviso']];
 let aAviso=AVISO_DEF;
+let aAvisoIni=false; // "También avisar al iniciar": segundo aviso a la hora exacta (solo si la actividad tiene aviso)
 let configAvisos={resumen:'06:00', resumenActivo:true, repaso:REPASO_HORA_DEF};
 function renderAviso(){
   document.getElementById('p-aviso-btns').innerHTML=AVISO_OPC.map(([v,t])=>
     `<button type="button" class="rep-btn${aAviso===v?' sel':''}" onclick="aAviso=${v};renderAviso()">${t}</button>`).join('');
+  document.getElementById('p-aviso-ini').style.display = aAviso>0 ? 'flex' : 'none';
+  document.getElementById('p-aviso-ini-ck').checked = aAvisoIni;
 }
 async function cargarConfigAvisos(){
   try{
@@ -2695,7 +2717,7 @@ async function pintarAvisos(){
   }
   document.getElementById('modal-caja').innerHTML=`<h3 class="h3-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Avisos</h3>${estado}
     <div style="font-size:13px;color:var(--t73);line-height:1.7;margin-top:10px;">
-      · Cada actividad avisa <b>${AVISO_DEF} min antes</b> (en el panel puedes elegir 30 min, 1 h o sin aviso).<br>
+      · Cada actividad avisa <b>${AVISO_DEF} min antes</b> (en el panel puedes elegir 30 min, 1 h o sin aviso, y marcar "También avisar al iniciar" para un segundo aviso a la hora exacta).<br>
       · <label style="cursor:pointer;"><input type="checkbox" ${configAvisos.resumenActivo?'checked':''} onchange="guardarConfigAvisos({resumenActivo:this.checked})"/> Resumen de la mañana a las</label>
         <input type="time" class="pval-input" value="${configAvisos.resumen}" style="width:140px;" onchange="if(this.value)guardarConfigAvisos({resumen:this.value})"/><br>
       · Aviso del repaso a las <b>${repasoHora()}</b> (se cambia dentro del Repaso).
