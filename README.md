@@ -18,3 +18,5 @@ Agenda personal de Alan García: semana, mes, año, hábitos, pendientes, repaso
 | `sw.js` | Recibe y muestra los avisos |
 | `manifest.json` | Permite instalarla como app |
 | `icon-180.png`, `icon-192.png`, `icon-512.png` | Íconos de la app |
+
+Última actualización: 30 de diciembre de 2026.
