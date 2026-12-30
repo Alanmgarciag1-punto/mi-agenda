@@ -8,8 +8,8 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'Mi Agenda', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Mi Agenda', {
     body: d.body || '',
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
+    icon: 'icon-192.png?v=2',
+    badge: 'icon-192.png?v=2',
     tag: d.tag || undefined,
     data: { url: d.url || './' }
   }));
