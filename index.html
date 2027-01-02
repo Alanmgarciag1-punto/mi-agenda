@@ -282,7 +282,7 @@ html.tema-claro .yi-leg i.lv0{background:var(--t6);}
 .b-alim{background:var(--t2);color:var(--t3);border-left:3px solid #639922;}
 .b-personal{background:var(--t51);color:var(--t5);border-left:3px solid #D4537E;}
 .b-break{background:var(--t50);color:var(--t48);border-left:3px solid #378ADD;}
-.b-shitoushui{background:var(--t52);color:var(--t53);border-left:3px solid #C15F2C;}
+.b-shitoushui,.b-kome{background:var(--t52);color:var(--t53);border-left:3px solid #C15F2C;}
 
 /* PANEL */
 .estado-btn{padding:5px 12px;border-radius:20px;border:0.5px solid var(--t46);cursor:pointer;font-size:11px;background:var(--t8);color:var(--t54);transition:all .15s;font-family:'Inter',system-ui,sans-serif;}
@@ -314,7 +314,7 @@ html.tema-claro .yi-leg i.lv0{background:var(--t6);}
 .cbtn.sel-alim{background:var(--t2);border-color:#639922;color:var(--t3);font-weight:600;}
 .cbtn.sel-personal{background:var(--t51);border-color:#D4537E;color:var(--t5);font-weight:600;}
 .cbtn.sel-break{background:var(--t50);border-color:#378ADD;color:var(--t48);font-weight:600;}
-.cbtn.sel-shitoushui{background:var(--t52);border-color:#C15F2C;color:var(--t53);font-weight:600;}
+.cbtn.sel-shitoushui,.cbtn.sel-kome{background:var(--t52);border-color:#C15F2C;color:var(--t53);font-weight:600;}
 .sub-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
 .spill{padding:4px 10px;border-radius:20px;border:0.5px solid var(--t46);cursor:pointer;font-size:11px;background:var(--t27);color:var(--t54);font-family:'Inter',system-ui,sans-serif;}
 .spill.sel{background:var(--t10);color:var(--t11);border-color:var(--t59);}
@@ -446,8 +446,8 @@ body.sesion-ok #login{display:none;}
   <div class="top-der">
     <div class="leg-inline">
       <div class="leg-item"><span class="leg-dot" style="background:#7C6FCD"></span>Triatlón</div>
-      <div class="leg-item"><span class="leg-dot" style="background:#378ADD"></span>NUBO</div>
-      <div class="leg-item"><span class="leg-dot" style="background:#C15F2C"></span>SHITOUSHUI</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#378ADD"></span>Inmobiliario</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#C15F2C"></span>Kome</div>
       <div class="leg-item"><span class="leg-dot" style="background:#639922"></span>Alim.</div>
       <div class="leg-item"><span class="leg-dot" style="background:#D4537E"></span>Personal</div>
     </div>
@@ -457,8 +457,8 @@ body.sesion-ok #login{display:none;}
   <div class="menu-panel" id="menu-panel">
     <div class="menu-leyenda">
       <div class="leg-item"><span class="leg-dot" style="background:#7C6FCD"></span>Triatlón</div>
-      <div class="leg-item"><span class="leg-dot" style="background:#378ADD"></span>NUBO</div>
-      <div class="leg-item"><span class="leg-dot" style="background:#C15F2C"></span>SHITOUSHUI</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#378ADD"></span>Inmobiliario</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#C15F2C"></span>Kome</div>
       <div class="leg-item"><span class="leg-dot" style="background:#639922"></span>Alim.</div>
       <div class="leg-item"><span class="leg-dot" style="background:#D4537E"></span>Personal</div>
     </div>
@@ -515,8 +515,8 @@ body.sesion-ok #login{display:none;}
       <div class="pval" style="width:100%;">
         <div class="cat-row">
           <button class="cbtn" data-c="tri" onclick="selCat('tri')"><span class="cdot" style="background:#7C6FCD"></span>Triatlón</button>
-          <button class="cbtn" data-c="nubo" onclick="selCat('nubo')"><span class="cdot" style="background:#378ADD"></span>NUBO</button>
-          <button class="cbtn" data-c="shitoushui" onclick="selCat('shitoushui')"><span class="cdot" style="background:#C15F2C"></span>SHITOUSHUI</button>
+          <button class="cbtn" data-c="nubo" onclick="selCat('nubo')"><span class="cdot" style="background:#378ADD"></span>Proyecto Inmobiliario</button>
+          <button class="cbtn" data-c="kome" onclick="selCat('kome')"><span class="cdot" style="background:#C15F2C"></span>Kome</button>
           <button class="cbtn" data-c="alim" onclick="selCat('alim')"><span class="cdot" style="background:#639922"></span>Alimentación</button>
           <button class="cbtn" data-c="personal" onclick="selCat('personal')"><span class="cdot" style="background:#D4537E"></span>Personal</button>
         </div>
@@ -594,15 +594,17 @@ const DAYS_S = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const DAYS_MIN = ['L','M','X','J','V','S','D'];
 const MESES  = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L= ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-const CAT_COLORS = {tri:'#7C6FCD',nubo:'#378ADD',trabajo:'#378ADD',alim:'#639922',personal:'#D4537E',break:'#378ADD',shitoushui:'#C15F2C'};
+const CAT_COLORS = {tri:'#7C6FCD',nubo:'#378ADD',trabajo:'#378ADD',alim:'#639922',personal:'#D4537E',break:'#378ADD',shitoushui:'#C15F2C',kome:'#C15F2C'};
 
 const SUBS = {
-  tri:        ['Carrera','Ciclismo','Natación','Fuerza','Recuperación','Evento deportivo'],
-  nubo:       ['Captación','Seguimiento','Propuestas','Redes','Visitas','Admin','Junta','Firma'],
+  tri:        ['Carrera','Ciclismo','Natación','Fuerza','Rehabilitación','Evento deportivo'],
+  nubo:       ['Captación','Seguimiento','Visitas','Propuestas','Firma','Reunión','Análisis','Redes','Admin'],
+  kome:       ['Pedidos','Compras','Cocina','Entregas','Menú','Marketing','Clientes','Reunión'],
+  // Categorías anteriores (ya no aparecen al crear actividades; se conservan para las actividades guardadas)
   shitoushui: ['Captación','Seguimiento','Propuestas','Redes','Visitas','Admin','Junta','Firma'],
   trabajo:    ['Consultoría','Análisis','Reunión','Family Office','Reportes'],
   alim:       ['Desayuno','Comida','Cena','Pre-entreno','Snack mañana','Snack tarde'],
-  personal:   ['Lectura','Trámites','Evento familiar','Mafer','Inicia el día','Cocinar'],
+  personal:   ['Lectura','Trámites','Evento familiar','Mafer','Cocinar'],
   break:      ['Break','Siesta','Descanso activo']
 };
 
@@ -652,7 +654,7 @@ const HABITOS_DEF = [
   {id:'ce', label:'Cena', linkType:'sub', linkSub:'Cena'},
   {id:'l',  label:'Leer', linkType:'sub', linkSub:'Lectura'}
 ];
-const TRI_SUBS = ['Carrera','Ciclismo','Natación','Fuerza','Recuperación','Evento deportivo'];
+const TRI_SUBS = ['Carrera','Ciclismo','Natación','Fuerza','Rehabilitación','Recuperación','Evento deportivo'];
 let akey=null, aCat=null, aSub=null, aDur=1, aSi=0;
 let aSiOriginal=0; // slot original al abrir el panel; no se toca mientras se edita, para saber si el bloque realmente se movió
 let aEsDePendienteExistente=false;
@@ -1957,7 +1959,7 @@ function renderHabitos(el){
 }
 
 // ── PANEL ────────────────────────────────────────────────
-const CAT_LABELS = {tri:'Triatlón',nubo:'NUBO',trabajo:'Trabajo',alim:'Alimentación',personal:'Personal',break:'Break',shitoushui:'SHITOUSHUI'};
+const CAT_LABELS = {tri:'Triatlón',nubo:'Proyecto Inmobiliario',kome:'Kome',trabajo:'Trabajo',alim:'Alimentación',personal:'Personal',break:'Break',shitoushui:'SHITOUSHUI'};
 const CAT_BADGE_STYLES = {
   tri:'background:#7C6FCD;color:#fff;',
   nubo:'background:#378ADD;color:#fff;',
@@ -1965,7 +1967,8 @@ const CAT_BADGE_STYLES = {
   alim:'background:#639922;color:#fff;',
   personal:'background:#D4537E;color:#fff;',
   break:'background:#378ADD;color:#fff;',
-  shitoushui:'background:#C15F2C;color:#fff;'
+  shitoushui:'background:#C15F2C;color:#fff;',
+  kome:'background:#C15F2C;color:#fff;'
 };
 // ── REPETIR ───────────────────────────────────────────────
 // Una actividad que se repite se guarda como copias normales en cada día elegido
@@ -2105,7 +2108,9 @@ function updCatBtns(){document.querySelectorAll('.cbtn').forEach(b=>{b.className
 function renderSubs(){
   const el=document.getElementById('p-subs');
   if(!aCat){el.innerHTML='';return;}
-  el.innerHTML=(SUBS[aCat]||[]).map(s=>`<button class="spill${aSub===s?' sel':''}" onclick="selSub('${s}')">${s}</button>`).join('');
+  const lista=(SUBS[aCat]||[]).slice();
+  if(aSub && !lista.includes(aSub)) lista.push(aSub);
+  el.innerHTML=lista.map(s=>`<button class="spill${aSub===s?' sel':''}" onclick="selSub('${s}')">${s}</button>`).join('');
 }
 function selSub(s){aSub=s;renderSubs();}
 function slotToTime(si){
@@ -2377,7 +2382,7 @@ async function oDrp(e,destKey,destDi,destSi){
 
 // ── DIAGNÓSTICO ───────────────────────────────────────────
 // Prueba paso a paso la conexión con Supabase y el guardado de hábitos, y muestra el resultado.
-const APP_VERSION='2027-01-01';
+const APP_VERSION='2027-01-01b';
 async function diagnosticar(){
   const lineas=['Versión de la agenda: '+APP_VERSION];
   showSync('Ejecutando diagnóstico...','loading');
